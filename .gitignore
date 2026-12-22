@@ -13,3 +13,6 @@ build/
 .tools/
 Packages/BRouterKit/Artifacts/
 Packages/*/.build/
+
+# 紹介動画（Remotion）。手元だけに置く
+video/
