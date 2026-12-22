@@ -1,0 +1,15 @@
+.env*
+!.env.example
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+.build/
+build/
+.swiftpm/
+*.xcresult
+build/
+*.xcodeproj/
+# 端末内 BRouter のビルド成果物とツール（scripts/setup-j2objc.sh・build-brouterkit.sh で再生成）
+.tools/
+Packages/BRouterKit/Artifacts/
+Packages/*/.build/

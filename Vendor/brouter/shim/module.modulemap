@@ -1,0 +1,4 @@
+module BRouterKitC {
+  header "BRouterKit.h"
+  export *
+}

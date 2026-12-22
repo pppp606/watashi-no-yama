@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>私の山 — UIモック</title>
+<style>
+:root{--bg:#ffffff;--ink:#141414;--sub:#686868;--green:#171717;--light:#eeeeee;--line:#e1e1e1;--white:#fff;--warn:#333333;--accent:#bcbcbc}
+*{box-sizing:border-box}body{margin:0;background:#e9e9e9;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;line-height:1.55;font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #767676;outline-offset:3px}button{border:0}button:disabled{opacity:.5;cursor:default}.shell{max-width:440px;margin:20px auto;background:var(--bg);min-height:calc(100dvh - 40px);border:1px solid #d2d2d2;border-radius:26px;overflow:hidden;box-shadow:0 18px 65px #00000012;position:relative;display:flex;flex-direction:column}.status{padding:15px 22px 5px;display:flex;justify-content:space-between;font-size:11px;color:var(--sub);letter-spacing:.03em}.status span:last-child{display:flex;align-items:center;gap:6px}.dot{height:7px;width:7px;border-radius:50%;background:#191919;display:inline-block}.top{padding:10px 20px 14px;display:flex;align-items:center;justify-content:space-between}.top h1{margin:0;font-size:21px;letter-spacing:-.06em;font-weight:750}.top button,.iconbtn{display:grid;place-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;width:39px;height:39px}.top svg,nav svg,.icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.screen{display:none;padding:0 18px 18px;flex:1}.screen.active{display:block}.card{background:white;border:1px solid var(--line);border-radius:19px;padding:15px;margin-bottom:10px}.eyebrow{font-size:11px;color:var(--sub);font-weight:650;letter-spacing:.05em}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.small{font-size:12px;color:var(--sub)}.big{font-size:27px;font-weight:780;letter-spacing:-.06em;line-height:1.25}.mid{font-size:19px;font-weight:720;letter-spacing:-.04em;line-height:1.3}.pill{display:inline-flex;align-items:center;gap:6px;background:#f2f2f2;color:#202020;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:650;white-space:nowrap}.route{background:var(--green);color:#fff;border:0;padding:14px 16px;position:relative;overflow:hidden}.route .eyebrow,.route .small{color:#666666}.route .pill{background:#ffffff16;color:#222222;border:1px solid #ffffff28}.route .dot{background:#191919}.route .row+.row{margin-top:14px}.route .big{font-size:24px}.route-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #ffffff24}.route-metrics div+div{border-left:1px solid #ffffff24;padding-left:13px}.route-metrics strong{display:block;font-size:20px;letter-spacing:-.04em;font-weight:650}.seg{display:flex;background:#efefef;padding:3px;border-radius:8px;gap:2px}.seg button{background:transparent;padding:5px 8px;color:var(--sub);border-radius:6px;font-size:11px}.seg button.on{background:white;color:var(--green);font-weight:700;box-shadow:0 1px 3px #1111}.profile{padding-bottom:12px}.profile svg{width:100%;display:block;margin:7px 0 0;overflow:visible}.profile .summary{display:flex;gap:11px;margin-top:3px}.profile .summary>div{flex:1;background:#f5f5f5;border-radius:10px;padding:9px 10px}.profile .summary strong{display:block;font-size:19px;line-height:1.3}.lead{font-size:13px;margin:9px 0 0;color:#333333}.list{padding:0 15px}.item{display:flex;gap:12px;align-items:flex-start;padding:13px 0}.item+.item{border-top:1px solid var(--line)}.item .iconwrap{display:grid;place-items:center;background:#f2f2f2;color:var(--green);border-radius:10px;width:37px;height:37px;flex-shrink:0}.item .body{flex:1;min-width:0}.item .mid{font-size:17px;margin:2px 0}.item .small{line-height:1.4}.bus .big{font-size:30px;color:var(--green)}.bus .bus-line{border-top:1px solid var(--line);margin-top:12px;padding-top:9px;display:flex;align-items:center;justify-content:space-between;font-size:12px}.bus b{font-weight:700}.muted{color:var(--sub)}.warn{color:var(--warn)}.fine{font-size:10px;line-height:1.45;color:#6c6c6c;margin:8px 2px}.nav{position:sticky;bottom:0;background:#fffffff5;border-top:1px solid var(--line);display:flex;padding:7px 8px max(9px,env(safe-area-inset-bottom));z-index:4;backdrop-filter:blur(10px);margin-top:auto}.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;background:transparent;color:var(--sub);font-size:10px;font-weight:600}.nav button.on{color:var(--green)}.nav button.on svg{stroke-width:2.2}.nav button.on:before{content:"";position:absolute;top:0;width:30px;height:2px;background:var(--green);border-radius:3px}.primary{background:var(--green);color:#fff;border-radius:12px;width:100%;padding:12px 14px;font-weight:700;margin-top:10px}.secondary{background:#efefef;color:var(--green);border-radius:10px;padding:10px 14px;font-weight:650;width:100%;margin-top:8px}.field{display:block;margin:13px 0}.field>span{display:block;font-weight:650;font-size:12px;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;border-radius:10px;border:1px solid #d8d8d8;background:#fafafa;padding:11px;min-height:43px}.field textarea{resize:vertical;min-height:116px;line-height:1.7}.title2{font-size:24px;margin:4px 0 5px;letter-spacing:-.05em}.screen-intro{margin:0 0 15px;color:var(--sub);font-size:13px}.stops{margin:10px 0 0;padding:0;list-style:none}.stops li{display:flex;gap:12px;align-items:center;position:relative;min-height:35px}.stops li:not(:last-child):before{content:"";position:absolute;left:5px;top:20px;height:29px;border-left:1px solid #aaaaaa}.stops li:after{content:"";width:10px;height:10px;border:2px solid var(--green);background:white;border-radius:50%;order:-1;z-index:1;flex-shrink:0}.stops li:first-child:after,.stops li:last-child:after{background:var(--green)}.stops li span:last-child{margin-left:auto;color:var(--sub);font-size:11px}.mapmock{height:450px;overflow:hidden;position:relative;background:#e8e8e8;border:1px solid #d8d8d8;border-radius:18px}.mapmock svg{width:100%;height:100%;display:block}.mapmock .maplabel{position:absolute;top:12px;left:12px;background:white;padding:5px 9px;border-radius:8px;font-size:11px;color:var(--sub)}.setting-line{display:flex;align-items:center;justify-content:space-between;padding:11px 0;gap:10px;border-top:1px solid var(--line)}.toggle{width:42px;height:25px;padding:3px;background:#b4b4b4;border-radius:30px;flex-shrink:0}.toggle:before{content:"";display:block;background:white;width:19px;height:19px;border-radius:50%;transition:transform .15s}.toggle[aria-checked=true]{background:var(--green)}.toggle[aria-checked=true]:before{transform:translateX(17px)}.notice{padding:10px 12px;background:#f2f2f2;border-radius:10px;font-size:12px;color:#444444;margin:10px 0}.hidden{display:none!important}.tagline{font-size:10px;color:var(--sub);margin:9px 0 4px;text-align:center}
+@media(max-width:500px){body{background:var(--bg)}.shell{margin:0;min-height:100dvh;max-width:none;border:0;border-radius:0;box-shadow:none}.screen{padding:0 14px 14px}.top{padding-left:16px;padding-right:16px}.status{padding-left:18px;padding-right:18px}.nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 私の〇〇 — shared design system */
+:root {
+  --paper:#fff; --ink:#141414; --secondary:#686868; --rule:#e1e1e1;
+  --surface:#f4f4f4; --quiet:#a6a6a6; --active:#171717;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
+  --radius-control:8px; --radius-panel:12px;
+  --bg:var(--paper); --green:var(--active); --sub:var(--secondary); --line:var(--rule);
+}
+body { background:#ededed; font-size:15px; letter-spacing:0; }
+.shell { border:1px solid #d6d6d6; border-radius:22px; box-shadow:0 10px 45px #0000000b; }
+.status {color:#555;font-size:11px}
+.top {padding:12px 22px 15px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.brand {display:flex;align-items:baseline;gap:12px}
+.top h1 {font-size:26px;letter-spacing:-.055em;line-height:1.2;font-weight:780}
+.brand span {font-size:12px;color:var(--secondary);font-weight:500}
+.top button,.iconbtn {border:1px solid var(--rule);border-radius:var(--radius-control)}
+.screen {padding:0 22px 18px}
+.card {border:0;border-radius:0;border-bottom:1px solid var(--rule);padding:16px 0;margin:0;background:var(--paper)}
+.card:first-child {padding-top:0}
+.card:last-child {border-bottom:0}
+.eyebrow {color:var(--secondary);letter-spacing:.02em;font-size:12px;font-weight:600}
+.small {font-size:12px;color:var(--secondary)}
+.big {font-weight:780;letter-spacing:-.045em}
+.mid {font-weight:720;letter-spacing:-.025em}
+.route {color:var(--ink);padding:0 0 16px;background:white}
+.route .eyebrow,.route .small {color:var(--secondary)}
+.route .pill,.pill {background:var(--paper);border:1px solid #d7d7d7;border-radius:6px;color:var(--ink);padding:4px 7px;font-size:11px;white-space:nowrap}
+.dot,.route .dot {background:var(--ink)}
+.route .big {font-size:28px;line-height:1.28}
+.route .row+.row {margin-top:12px}
+.route-metrics {margin-top:12px;padding:0;border:0;gap:12px}
+.route-metrics div+div {border:0;padding-left:0}
+.route-metrics div {border-left:2px solid #1b1b1b!important;padding-left:10px!important}
+.route-metrics strong {font-size:21px}
+.profile {padding-top:16px;padding-bottom:16px}
+.profile .summary>div {background:var(--surface);border-radius:var(--radius-control);padding:9px 10px}
+.profile .summary strong {font-size:20px}
+.seg {background:#f1f1f1;border-radius:var(--radius-control);gap:2px}
+.seg button {padding:6px 8px}
+.seg button.on {background:var(--active);color:white;box-shadow:none}
+.bus .big {font-size:34px;color:var(--ink)}
+.bus .bus-line {margin-top:10px;border-top:1px solid #eee}
+.item .iconwrap {background:transparent;border:1px solid var(--rule);border-radius:var(--radius-control)}
+.list {padding:0;border:0}
+.item {padding:13px 0}
+.warn {color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.notice {background:#f5f5f5;border-left:2px solid #222;border-radius:0;color:#333}
+.nav {background:#fff;border-top:1px solid var(--rule);backdrop-filter:none;padding-top:6px}
+.nav button {font-size:11px;font-weight:500;min-height:48px}
+.nav button.on {font-weight:700;color:#141414}
+.nav button.on:before {background:#171717}
+.primary {background:var(--active);color:#fff;border-radius:var(--radius-control);min-height:44px}
+.secondary {background:#fff;border:1px solid #cfcfcf;color:var(--ink);border-radius:var(--radius-control);min-height:44px}
+.field input,.field select,.field textarea {background:#fff;border:1px solid #cfcfcf;border-radius:var(--radius-control)}
+.field input:disabled {background:#f4f4f4;color:#666}
+.title2 {font-size:24px;font-weight:750;letter-spacing:-.035em}
+.mapmock {border-radius:var(--radius-panel);background:#f0f0f0}
+.toggle[aria-checked=true] {background:#1b1b1b}
+.fine {color:#686868}
+@media(max-width:500px){body{background:white}.shell{border:0;border-radius:0;box-shadow:none}.screen{padding:0 18px 14px}.top{padding:11px 18px 14px;margin-bottom:15px}.brand{gap:10px}.top h1{font-size:25px}}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="status"><span>11:30　<span class="dot"></span> オフライン</span><span>測位良好 ・ 82% <svg width="16" height="9" viewBox="0 0 16 9"><rect x=".5" y=".5" width="13" height="8" rx="2" fill="none" stroke="currentColor"/><rect x="2" y="2" width="9" height="5" rx="1" fill="#333333"/><path d="M15 3v3" stroke="currentColor"/></svg></span></div>
+<header class="top"><div class="brand"><h1>私の山</h1><span id="pageTitle">山行中</span></div><button class="iconbtn" data-go="map" aria-label="地図を開く"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></button></header>
+<main class="screen active" id="home">
+<section class="card route">
+<div class="row"><span class="eyebrow">陣馬高原下 → 高尾山口</span><span class="pill"><i class="dot"></i> 予定ルート上</span></div>
+<div class="row"><div><div class="big">あと2回の登り返し</div><div class="small" style="margin-top:5px">次の登りは約15分。尾根道が続きます。</div></div></div>
+<div class="route-metrics"><div><span class="small">下山まで</span><strong>2時間24分</strong></div><div><span class="small">残りの累積上昇</span><strong>284 m</strong></div></div>
+</section>
+<section class="card profile">
+<div class="row"><div><div class="eyebrow">標高断面図</div><strong>残りの行程</strong></div><div class="seg" role="group" aria-label="グラフの横軸"><button class="on" data-axis="clock">時刻</button><button data-axis="time">時間</button><button data-axis="distance">距離</button></div></div>
+<svg id="profile" viewBox="0 0 352 162" role="img" aria-label="標高断面図"></svg>
+<div class="summary"><div><span class="eyebrow">残り距離</span><strong>6.2 km</strong></div><div><span class="eyebrow">下山予想</span><strong>13:54</strong></div></div>
+</section>
+<section class="card bus">
+<div class="row"><div><div class="eyebrow">下山後の交通機関（架空）</div><span class="small">下山口前 バス停</span></div><span class="pill"><i class="dot"></i> 接続見込みあり</span></div>
+<div class="row" style="margin-top:8px;align-items:end"><div><span class="big">14:30</span><span class="small"> 発</span></div><div style="text-align:right"><div class="mid" style="color:var(--green)">約36分</div><div class="small">乗車までの余裕</div></div></div>
+<div class="bus-line"><span class="muted">到着予測 13:44–14:10</span><span><b>16:45</b> 最終便</span></div>
+</section>
+<section class="card list">
+<div class="item"><div class="iconwrap"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21V5m0 5H4l-2-3 2-3h8m0 7h8l2 3-2 3h-8"/></svg></div><div class="body"><div class="eyebrow">次の分岐</div><div class="mid">350m先を右へ</div><div class="small">左は山頂経由。予定ルートは巻き道。</div></div><span class="small">約8分</span></div>
+<div class="item"><div class="iconwrap"><svg class="icon" viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M3 22h17M9 2v3m4-3v3"/></svg></div><div class="body"><div class="eyebrow">次の休憩候補</div><div class="mid">約25分先に東屋</div><div class="small warn">火気使用可否は未確認</div></div></div>
+</section>
+<p class="fine">UIモック用の架空の行程・交通時刻です。登山計画やナビゲーションには使用できません。</p>
+</main>
+<main class="screen" id="plan">
+<h2 class="title2">登山計画</h2><p class="screen-intro">山・登山口・経由地点を入力</p>
+<section class="card"><label class="field" style="margin-top:0"><span>登山計画</span><textarea id="prompt">来週土曜日に陣馬高原下から陣馬山に登って、高尾山まで縦走。下りは6号路。途中でコーヒーを淹れたい。</textarea></label><button class="primary" id="generate">計画を生成（デモ）</button><p class="fine">APIは呼び出さず、サンプル計画を表示します。</p></section>
+<section class="card" id="planResult"><div class="row"><div><div class="eyebrow">生成プレビュー</div><div class="mid">陣馬山・高尾山縦走</div></div><span class="pill">未保存</span></div><ul class="stops"><li>陣馬高原下<span>登山口</span></li><li>陣馬山<span>855m</span></li><li>明王峠</li><li>景信山<span>727m</span></li><li>小仏城山<span>670m</span></li><li>高尾山<span>599m</span></li><li>6号路 → 高尾山口<span>下山</span></li></ul><div class="notice">調理場所の候補を調査する条件を追加。火気の可否は要確認。</div><button class="secondary" data-go="map">ルートを確認</button><button class="primary" id="savePlan">計画を保存（デモ）</button><div id="saved" class="notice hidden">サンプル計画を保存しました（この画面内のみ）。</div></section>
+<p class="fine">実際にはルート・時刻表・通行情報・地形データを事前に取得してから保存します。</p>
+</main>
+<main class="screen" id="map">
+<div class="row"><div><h2 class="title2">ルート確認</h2><p class="screen-intro">陣馬高原下 → 高尾山口</p></div><span class="pill">模式図</span></div>
+<div class="mapmock"><svg viewBox="0 0 350 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="架空の登山ルート模式図"><rect width="350" height="450" fill="#eaeaea"/><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#d0d0d0" stroke-width=".6"/></pattern></defs><rect width="350" height="450" fill="url(#grid)" />
+<g stroke="#b4b4b4" fill="none" stroke-width="1" opacity=".7">
+<path d="M-60 -10 C130 80 35 135 140 220 S220 380 430 420"/><path d="M-51 0 C138 78 40 148 152 227 S230 387 434 415"/><path d="M-42 10 C146 76 45 161 164 234 S240 394 438 410"/><path d="M-33 20 C154 74 50 174 176 241 S250 401 442 405"/><path d="M-24 30 C162 72 55 187 188 248 S260 408 446 400"/><path d="M-15 40 C170 70 60 200 200 255 S270 415 450 395"/><path d="M-6 50 C178 68 65 213 212 262 S280 422 454 390"/><path d="M3 60 C186 66 70 226 224 269 S290 429 458 385"/><path d="M12 70 C194 64 75 239 236 276 S300 436 462 380"/><path d="M21 80 C202 62 80 252 248 283 S310 443 466 375"/><path d="M30 90 C210 60 85 265 260 290 S320 450 470 370"/><path d="M39 100 C218 58 90 278 272 297 S330 457 474 365"/><path d="M48 110 C226 56 95 291 284 304 S340 464 478 360"/>
+<path d="M350 -40 Q70 60 230 190 T80 470"/><path d="M358 -28 Q81 68 232 195 T92 475"/><path d="M366 -16 Q92 76 234 200 T104 480"/><path d="M374 -4 Q103 84 236 205 T116 485"/><path d="M382 8 Q114 92 238 210 T128 490"/><path d="M390 20 Q125 100 240 215 T140 495"/><path d="M398 32 Q136 108 242 220 T152 500"/><path d="M406 44 Q147 116 244 225 T164 505"/><path d="M414 56 Q158 124 246 230 T176 510"/></g>
+<path d="M84 70 L68 100 L90 125 L121 106 L145 150 L117 182 L159 205 L176 237 L203 249 L187 283 L227 300 L246 327 L232 355 L281 382" stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="none"/>
+<path d="M84 70 L68 100 L90 125 L121 106 L145 150 L117 182 L159 205 L176 237 L203 249" stroke="#aaaaaa" stroke-width="5" stroke-linejoin="round" fill="none"/><path d="M203 249 L187 283 L227 300 L246 327 L232 355 L281 382" stroke="#171717" stroke-width="5" stroke-linejoin="round" fill="none"/>
+<g fill="#171717" stroke="#fff" stroke-width="2"><circle cx="84" cy="70" r="5"/><circle cx="121" cy="106" r="5"/><circle cx="145" cy="150" r="5"/><circle cx="159" cy="205" r="5"/><circle cx="203" cy="249" r="8" fill="#171717"/><circle cx="246" cy="327" r="5"/><circle cx="281" cy="382" r="5"/></g>
+<g font-size="11" fill="#282828" font-weight="600" paint-order="stroke" stroke="#f5f5f5" stroke-width="3"><text x="95" y="65">陣馬高原下</text><text x="131" y="102">陣馬山</text><text x="153" y="149">明王峠</text><text x="169" y="204">景信山</text><text x="211" y="243">現在地</text><text x="254" y="325">高尾山</text><text x="289" y="381">下山口</text></g></svg><div class="maplabel">実地形ではない表示サンプル</div></div><section class="card" style="margin-top:12px"><div class="row"><span class="eyebrow">オフライン地図</span><span class="pill">保存済み（例）</span></div><p class="small">実装時は実際の地図タイル・GPX・現在地を表示。</p><button class="secondary" data-go="home">行程に戻る</button></section>
+</main>
+<main class="screen" id="settings">
+<h2 class="title2">設定</h2><p class="screen-intro">APIと登山中の動作</p>
+<section class="card"><div class="eyebrow">LLM / BYOK</div><label class="field"><span>プロバイダー</span><select id="provider"><option>OpenAI</option><option>Anthropic</option></select></label><label class="field"><span>APIキー</span><input disabled type="password" placeholder="実装時はKeychainに保存" aria-label="APIキー（モックでは入力不可）"></label><label class="field"><span>使用モデル</span><input placeholder="モデルIDを入力" id="model"></label><button class="secondary" id="test">接続テスト（デモ）</button><div class="notice hidden" id="testResult">モックのため通信は行いません。</div></section>
+<section class="card"><div class="eyebrow" style="margin-bottom:10px">登山中</div><div class="setting-line"><div><b>コース逸脱通知</b><div class="small">安全に関わる通知のみ</div></div><button class="toggle" role="switch" aria-label="コース逸脱通知" aria-checked="true"></button></div></section>
+<p class="fine">設定変更は表示上の動作のみです。APIキーの入力・保存・送信は行いません。</p>
+</main>
+<nav class="nav" aria-label="画面切り替え">
+<button data-go="home" class="on"><svg viewBox="0 0 24 24"><path d="m2 19 7-13 4 7 3-5 6 11zM6 12l3 3 2-2"/></svg>山行中</button>
+<button data-go="plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h3m3 0h2"/></svg>計画</button>
+<button data-go="map"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>地図</button>
+<button data-go="settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#ffffff"/><circle cx="15" cy="12" r="2" fill="#ffffff"/><circle cx="11" cy="17" r="2" fill="#ffffff"/></svg>設定</button>
+</nav>
+</div>
+<script>
+const pages={home:'山行中',plan:'登山計画',map:'地図',settings:'設定'};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('.nav button').forEach(x=>{const active=x.dataset.go===id;x.classList.toggle('on',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.getElementById('pageTitle').textContent=pages[id];window.scrollTo(0,0);});
+const samples=[{d:0,t:0,h:390},{d:.3,t:8,h:425},{d:.8,t:20,h:460},{d:1.1,t:32,h:550},{d:1.5,t:44,h:500},{d:2.1,t:56,h:480},{d:2.7,t:67,h:485},{d:3.3,t:86,h:599},{d:3.6,t:95,h:568},{d:4.0,t:104,h:480},{d:4.6,t:117,h:360},{d:5.3,t:130,h:245},{d:6.2,t:144,h:190}];
+function render(axis){
+ const svg=document.getElementById('profile'),max=axis==='distance'?6.2:180, X=v=>39+303*v/max,Y=h=>119-(h-100)/550*96, val=p=>axis==='distance'?p.d:p.t;
+ let s='<defs></defs>';
+ for(let h of [200,400,600])s+=`<path d="M39 ${Y(h)}H342" stroke="#e2e2e2" stroke-dasharray="3 3"/><text x="34" y="${Y(h)+3}" fill="#757575" font-size="9" text-anchor="end">${h}m</text>`;
+ const path=samples.map((p,i)=>(i?'L':'M')+X(val(p)).toFixed(2)+' '+Y(p.h).toFixed(2)).join(' ');
+ s+=`<path d="${path} L${X(val(samples.at(-1)))} 119 L39 119Z" fill="#ececec"/><path d="${path}" fill="none" stroke="#1c1c1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+ s+=`<line x1="39" y1="20" x2="39" y2="119" stroke="#171717" stroke-dasharray="3 3"/><circle cx="39" cy="${Y(390)}" r="4" fill="#171717" stroke="white" stroke-width="1.3"/><text x="39" y="13" fill="#171717" font-size="9">現在地</text>`;
+ s+=`<text x="${X(val(samples[3]))}" y="${Y(550)-8}" fill="#171717" font-size="10" text-anchor="middle">城山方面</text><text x="${X(val(samples[7]))}" y="${Y(599)-8}" fill="#171717" font-size="10" text-anchor="middle">高尾山</text>`;
+ if(axis!=='distance'){const a=X(144),b=X(180);s+=`<line x1="${a}" y1="${Y(190)}" x2="${b}" y2="${Y(190)}" stroke="#555555" stroke-dasharray="4 3" stroke-width="2"/><line x1="${b}" y1="20" x2="${b}" y2="119" stroke="#555555" stroke-dasharray="3 3"/><text x="${b-1}" y="13" text-anchor="end" fill="#171717" font-size="9">バス発車</text><text x="${(a+b)/2}" y="${Y(190)-8}" fill="#171717" font-size="9" text-anchor="middle">+36分</text>`;}
+ const ticks=axis==='distance'?[0,2,4,6.2]:[0,60,120,180];for(const v of ticks){let label=axis==='distance'?v+'km':axis==='time'?(v===0?'0分':v/60+'時間'):[11,12,13,14][v/60]+':30';s+=`<text x="${X(v)}" y="138" fill="#666666" font-size="10" text-anchor="${v===0?'start':v===max?'end':'middle'}">${label}</text>`;}
+ s+=`<text x="342" y="156" fill="#767676" font-size="9" text-anchor="end">${axis==='distance'?'残り距離':'現在のペースから予測'}</text>`;svg.innerHTML=s;
+}
+document.querySelectorAll('[data-axis]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-axis]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});render(b.dataset.axis)});render('clock');document.querySelector('[data-axis=clock]').setAttribute('aria-pressed','true');
+document.querySelectorAll('.toggle').forEach(b=>b.onclick=()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true'));
+document.getElementById('generate').onclick=()=>{if(!document.getElementById('prompt').value.trim()){document.getElementById('prompt').focus();return}document.getElementById('planResult').scrollIntoView({block:'nearest',behavior:'smooth'});document.getElementById('saved').classList.add('hidden');};
+document.getElementById('savePlan').onclick=()=>document.getElementById('saved').classList.remove('hidden');
+document.getElementById('test').onclick=()=>document.getElementById('testResult').classList.remove('hidden');
+document.getElementById('provider').onchange=()=>{document.getElementById('model').value='';document.getElementById('testResult').classList.add('hidden')};
+</script>
+</body></html>

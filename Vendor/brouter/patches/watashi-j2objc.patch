@@ -1,0 +1,63 @@
+diff --git a/brouter-mapaccess/src/main/java/btools/mapaccess/OsmLink.java b/brouter-mapaccess/src/main/java/btools/mapaccess/OsmLink.java
+index 963765e..3cd925e 100644
+--- a/brouter-mapaccess/src/main/java/btools/mapaccess/OsmLink.java
++++ b/brouter-mapaccess/src/main/java/btools/mapaccess/OsmLink.java
+@@ -29,11 +29,46 @@ public class OsmLink {
+   private OsmLinkHolder firstlinkholder = null;
+ 
+   protected OsmLink() {
++    watashiTrack(this);
+   }
+ 
+   public OsmLink(OsmNode source, OsmNode target) {
+     n1 = source;
+     n2 = target;
++    watashiTrack(this);
++  }
++
++  // ---- 私の山: J2ObjC（参照カウント）向けのメモリ解放 ----
++  // Java版では無効（記録しない）。iOS版は探索の前に開始し、結果を取り出した後に解放する。
++  // ノードとリンクは互いを参照するため、参照カウントでは解放されない。作成したものをすべて記録し、後で参照を切る。
++  private static java.util.ArrayList<OsmLink> watashiTracked;
++
++  private static void watashiTrack(OsmLink l) {
++    if (watashiTracked != null) watashiTracked.add(l);
++  }
++
++  public static void watashiBeginTracking() {
++    watashiTracked = new java.util.ArrayList<>(1 << 16);
++  }
++
++  public static void watashiReleaseTracked() {
++    java.util.ArrayList<OsmLink> list = watashiTracked;
++    watashiTracked = null;
++    if (list == null) return;
++    for (OsmLink l : list) {
++      l.n1 = null;
++      l.n2 = null;
++      l.previous = null;
++      l.next = null;
++      l.reverselinkholder = null;
++      l.firstlinkholder = null;
++      if (l instanceof OsmNode) {
++        OsmNode n = (OsmNode) l;
++        n.firstlink = null;
++        n.firstRestriction = null;
++      }
++    }
++    list.clear();
+   }
+ 
+   /**
+diff --git a/brouter-util/src/main/java/btools/util/SortedHeap.java b/brouter-util/src/main/java/btools/util/SortedHeap.java
+index b350d63..a4a80ae 100644
+--- a/brouter-util/src/main/java/btools/util/SortedHeap.java
++++ b/brouter-util/src/main/java/btools/util/SortedHeap.java
+@@ -31,6 +31,7 @@ public final class SortedHeap<V> {
+   }
+ 
+   private static final class SortedBin {
++    @com.google.j2objc.annotations.Weak // 私の山: J2ObjC で循環参照にしない（親のヒープが所有する）
+     SortedHeap parent;
+     SortedBin next;
+     SortedBin nextNonEmpty;

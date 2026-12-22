@@ -1,0 +1,64 @@
+name: WatashiNoYama
+options:
+  bundleIdPrefix: local.watashi
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: ja
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # 実機・Mac で動かすための開発チーム（個人の Apple Development 証明書）
+    DEVELOPMENT_TEAM: X533C52QFM
+    CODE_SIGN_STYLE: Automatic
+packages:
+  WatashiCore:
+    path: Packages/WatashiCore
+targets:
+  WatashiNoYama:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: WatashiCore
+        product: WatashiCore
+      - package: WatashiCore
+        product: WatashiServices
+      - package: WatashiCore
+        product: WatashiUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.watashi.yama
+        PRODUCT_NAME: 私の山
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: 私の山
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 私の山
+        CFBundleDevelopmentRegion: ja
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Light
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: ルート照合
+        NSLocationAlwaysAndWhenInUseUsageDescription: 画面ロック中の逸脱・分岐通知
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: false
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPX
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: GPX
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx]
