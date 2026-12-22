@@ -199,7 +199,17 @@ struct SettingsView: View {
                     Text("地図・標高 \(ByteCountFormatter.string(fromByteCount: Int64(model.tiles.totalBytes()), countStyle: .file))")
                 }
                 .font(WFont.fine).foregroundStyle(WColor.secondary)
+                WEyebrow("出典").padding(.top, WSpace.m)
+                ForEach(Self.sources, id: \.self) { WFineText($0) }
             }
         }
     }
+
+    private static let sources = [
+        "地図：地理院タイル（国土地理院）",
+        "標高：\(GSIDEM.attribution)",
+        "経路・休憩候補・分岐：© OpenStreetMap contributors（ODbL）",
+        "経路探索：BRouter（MIT）",
+        "地名検索：国土地理院、Apple マップ",
+    ]
 }
