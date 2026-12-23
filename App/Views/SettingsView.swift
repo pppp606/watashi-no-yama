@@ -14,19 +14,37 @@ struct SettingsView: View {
     @State private var models: [LLMModel] = []
     @State private var modelInput = ""
 
+    @State private var path: [UUID] = []
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                llmSection
-                notificationSection
-                modelSection
-                historySection
-                sourcesSection
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    llmSection
+                    notificationSection
+                    modelSection
+                    historySection
+                    sourcesSection
+                }
+                .wScreen()
             }
-            .wScreen()
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: UUID.self) { id in
+                if let s = model.sessions.first(where: { $0.id == id }) { HikeRecordView(model: model, session: s) }
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .tint(WColor.ink)
         .onAppear(perform: loadProvider)
+        #if DEBUG
+        // 画面確認用（起動引数 -openRecord）：最新の過去の登山を開く
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-openRecord") else { return }
+            // 再生中（-replayFinish）なら終わるのを待つ
+            for _ in 0..<240 where model.isHiking { try? await Task.sleep(for: .milliseconds(500)) }
+            if let s = model.sessions.first(where: { !$0.isActive }) { path = [s.id] }
+        }
+        #endif
     }
 
     // MARK: LLM
@@ -173,6 +191,8 @@ struct SettingsView: View {
                 let sessions = model.sessions.filter { !$0.isActive }
                 if sessions.isEmpty { Text("—").font(WFont.caption).foregroundStyle(WColor.secondary) }
                 ForEach(sessions.prefix(20)) { s in
+                    NavigationLink(value: s.id) {
+                    HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.planTitle).font(WFont.body.weight(.semibold))
                         Text("\(s.startedAt.formatted(.dateTime.year().month().day()))・\(HikeFormat.distance(s.distanceWalked))").font(WFont.caption).foregroundStyle(WColor.secondary)
@@ -181,7 +201,13 @@ struct SettingsView: View {
                             Text("予測 \(HikeFormat.clock(pred))・\(actual)").font(WFont.caption).foregroundStyle(WColor.secondary)
                         }
                     }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(WColor.quiet)
+                    }
                     .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     WRule()
                 }
             }

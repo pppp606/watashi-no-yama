@@ -43,7 +43,19 @@ final class AppModel {
             for r in plans where r.isDemo { delete(r) }
         }
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-replayDemo") { debugReplayDemo() }
+        if ProcessInfo.processInfo.arguments.contains("-replayDemo") {
+            debugReplayDemo()
+            // -replayFinish：再生した記録を終了して、過去の登山に入れる
+            // （地図・標高を保存してから終える）
+            if ProcessInfo.processInfo.arguments.contains("-replayFinish") {
+                Task {
+                    if let r = planRecord, let p = plan {
+                        await OfflinePack.prepare(record: r, plan: p, tiles: tiles, http: URLSessionHTTPClient()) { _ in }
+                    }
+                    finishHike()
+                }
+            }
+        }
         if ProcessInfo.processInfo.arguments.contains("-routeTest") { Task { await debugRouteTest() } }
         #endif
         startTimer()
@@ -162,7 +174,10 @@ final class AppModel {
 
     /// 画面確認用（起動引数 -replayDemo）：デモ計画で110分前に出発し、合成した位置を現在まで流す。実際の測位は使わない
     func debugReplayDemo() {
-        guard let plan, plan.isDemo else { return }
+        guard plan?.isDemo == true else { return }
+        // 前の記録が続いていれば終わらせてから再生する（前の記録に混ざらないように）
+        if isHiking { finishHike() }
+        guard let plan else { return }
         let now = Date()
         let start = now.addingTimeInterval(-110 * 60)
         startHike(at: start, startLocation: false)
@@ -204,6 +219,21 @@ final class AppModel {
 
     var sessions: [SessionRecord] {
         (try? context.fetch(FetchDescriptor<SessionRecord>(sortBy: [SortDescriptor(\.startedAt, order: .reverse)]))) ?? []
+    }
+
+    /// 終了した登山の記録（測位ログと、その時の計画）。計画が削除されていれば plan は nil
+    func recordData(for s: SessionRecord) -> (fixes: [LocationFix], plan: HikePlanData?) {
+        let fixes = FixLog(fileName: s.fixesFile).readAll()
+        let planID = s.planID
+        let rec = try? context.fetch(FetchDescriptor<PlanRecord>(predicate: #Predicate { $0.id == planID })).first
+        return (fixes, rec?.plan)
+    }
+
+    /// 端末内に保存したDEMから標高を求める（通信しない）
+    nonisolated static func demElevation(_ tiles: TileStore) -> @Sendable (Coordinate) -> Double? {
+        { c in
+            GSIDEM.sample(c, layer: .dem5a) { tiles.demGrid(.dem5a, $0) } ?? GSIDEM.sample(c, layer: .dem10b) { tiles.demGrid(.dem10b, $0) }
+        }
     }
 
     /// 過去の実績から個人モデルを作る。未来の実績は使わない（現在時刻より前の記録のみ）
