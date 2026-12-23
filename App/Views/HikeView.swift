@@ -98,16 +98,14 @@ struct HikeView: View {
 
     @ViewBuilder
     private func profileSection(plan: HikePlanData, analysis: PlanAnalysis, snap: HikeSnapshot?) -> some View {
-        // 主要な残り（所要時間・登り返し・上昇）と標高図を一つのブロックにまとめる
+        // 主要な残り（時間・到着予定・累積標高・距離）と標高図を一つのブロックにまとめる
         WSection {
             VStack(alignment: .leading, spacing: WSpace.m) {
-                HStack(alignment: .top, spacing: 0) {
-                    compactMetric(model.isHiking ? "下山まで" : "所要", remainingTime(snap), remainingRange(snap))
-                    Rectangle().fill(WColor.rule).frame(width: 1).padding(.horizontal, WSpace.s)
-                    compactMetric("残り上昇", snap?.remainingClimbs.map { "\(Int($0.remainingAscent))m" } ?? (snap?.elevationQuality == .unavailable ? "不明" : "—"),
-                                  snap?.remainingDistance.map { "残り\(HikeFormat.distance($0))" })
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                // 到着予定は登山中だけ（開始前の時刻は「今から歩き出したら」で意味が薄い）
+                MetricsBlock(timeLabel: model.isHiking ? "時間" : "所要時間", time: remainingTime(snap),
+                             side: model.isHiking ? .init(label: "到着予定", value: remainingRange(snap) ?? "不明") : nil,
+                             elevation: ascentDescent(snap),
+                             distance: snap?.remainingDistance.map { HikeFormat.distance($0) } ?? "不明")
                 if analysis.profile.quality == .unavailable {
                     WNotice("標高なし", symbol: "exclamationmark.triangle")
                 } else {
@@ -122,14 +120,11 @@ struct HikeView: View {
         }
     }
 
-    private func compactMetric(_ label: String, _ value: String, _ note: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(WFont.caption).foregroundStyle(WColor.secondary)
-            Text(value).font(WFont.item).lineLimit(1).minimumScaleFactor(0.6)
-            if let note { Text(note).font(WFont.fine).foregroundStyle(WColor.secondary).fixedSize(horizontal: false, vertical: true) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+    /// 残りの累積標高 上り/下り（m、平滑化した標高）
+    private func ascentDescent(_ snap: HikeSnapshot?) -> String {
+        if snap?.elevationQuality == .unavailable { return "不明" }
+        guard let c = snap?.remainingClimbs else { return "—" }
+        return "\(Int(c.remainingAscent))m / \(Int(c.remainingDescent))m"
     }
 
     // MARK: 帰りの交通機関

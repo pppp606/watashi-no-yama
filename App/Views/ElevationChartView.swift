@@ -198,6 +198,10 @@ struct ElevationChartView: View {
                     .foregroundStyle(WColor.ink)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .annotation(position: .top, alignment: .leading) { Text("現在地").font(.system(size: 9)) }
+                // 現在地の標高：横の点線（値は左の目盛りに太字で出す）
+                RuleMark(y: .value("現在地の標高", analysis.profile.elevation(at: progress)))
+                    .foregroundStyle(WColor.ink)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
                 PointMark(x: .value("現在地", x), y: .value("標高", analysis.profile.elevation(at: progress)))
                     .foregroundStyle(WColor.ink)
                     .symbolSize(40)
@@ -269,15 +273,42 @@ struct ElevationChartView: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
+            let current = currentElevation
+            // 通常の目盛り（現在地の標高に近いものは重なるので出さない）
+            AxisMarks(position: .leading, values: Self.yTicks(lo: minE - pad, hi: maxE + pad).filter { t in
+                current.map { abs($0 - t) > (maxE - minE + 2 * pad) * 0.12 } ?? true
+            }) { v in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(WColor.rule)
                 AxisValueLabel { if let e = v.as(Double.self) { Text("\(Int(e))m").font(.system(size: 9)).foregroundStyle(WColor.secondary) } }
+            }
+            if let current {
+                AxisMarks(position: .leading, values: [current]) { v in
+                    AxisValueLabel {
+                        if let e = v.as(Double.self) { Text("\(Int(e.rounded()))m").font(.system(size: 10).weight(.bold)).foregroundStyle(WColor.ink) }
+                    }
+                }
             }
         }
         .frame(height: height)
         .accessibilityElement()
         .accessibilityLabel("標高断面図")
         .accessibilityValue(accessibilitySummary)
+    }
+
+    /// 現在地の標高（登山中で現在地があるときだけ）
+    private var currentElevation: Double? {
+        guard showsCurrent, snapshot != nil, xValue(distance: progress) != nil else { return nil }
+        return analysis.profile.elevation(at: progress)
+    }
+
+    /// 標高の目盛り：きりのよい値で3本前後
+    static func yTicks(lo: Double, hi: Double) -> [Double] {
+        let span = max(1, hi - lo)
+        let step = [10.0, 20, 50, 100, 200, 250, 500, 1000].first { span / $0 <= 4 } ?? 2000
+        var t = (lo / step).rounded(.up) * step
+        var out: [Double] = []
+        while t <= hi { out.append(t); t += step }
+        return out
     }
 
     /// 時刻表示の基準：現在地を現在時刻とする（開始前は「今ここから歩き出したら」の時刻。予定の開始時刻は使わない）

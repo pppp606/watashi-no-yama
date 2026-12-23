@@ -399,3 +399,43 @@ public struct WDisclosure<Trailing: View, Content: View>: View {
         }
     }
 }
+
+/// 数値と単位の文字列（「2時間30分」「1240m / 1350m」「12.3km」）を、単位だけ小さくして表示する。
+/// 数字を含まない文字列（「不明」など）はそのまま数値の大きさで表示する
+public struct WUnitText: View {
+    let text: String
+    let number: Font
+    let unit: Font
+    public init(_ text: String, number: Font, unit: Font) {
+        self.text = text
+        self.number = number
+        self.unit = unit
+    }
+    public var body: some View { Text(Self.attributed(text, number: number, unit: unit)) }
+
+    public static func attributed(_ text: String, number: Font, unit: Font) -> AttributedString {
+        guard text.contains(where: \.isNumber) else {
+            var a = AttributedString(text)
+            a.font = number
+            return a
+        }
+        var out = AttributedString()
+        var run = ""
+        var runIsNumber: Bool?
+        func flush() {
+            guard !run.isEmpty, let isNum = runIsNumber else { return }
+            var a = AttributedString(run)
+            a.font = isNum ? number : unit
+            out += a
+            run = ""
+        }
+        for ch in text {
+            // 小数点・符号は数字と同じ大きさ
+            let isNum = ch.isNumber || ch == "." || ch == "−" || ch == "-"
+            if runIsNumber != isNum { flush(); runIsNumber = isNum }
+            run.append(ch)
+        }
+        flush()
+        return out
+    }
+}
