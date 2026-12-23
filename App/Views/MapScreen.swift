@@ -30,6 +30,17 @@ struct MapScreen: View {
                 .padding(WSpace.m)
             }
             .onAppear { follow = model.isHiking }
+            #if DEBUG
+            // 地図の表示確認用（起動引数 -mapStress）：地図を保存してから、拡大・縮小・移動を繰り返す
+            .task {
+                guard ProcessInfo.processInfo.arguments.contains("-mapStress"), let r = model.planRecord else { return }
+                if r.offlinePreparedAt == nil {
+                    await OfflinePack.prepare(record: r, plan: plan, tiles: model.tiles, http: URLSessionHTTPClient()) { print("[mapStress] \($0)") }
+                    print("[mapStress] prepared \(r.offlineMapTiles)/\(r.offlineMapTilesTotal)")
+                }
+                NotificationCenter.default.post(name: .debugMapStress, object: nil)
+            }
+            #endif
         } else {
             Text("計画なし").font(WFont.item).padding(WSpace.screen)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -65,34 +76,55 @@ final class OfflineTileOverlay: MKTileOverlay {
         for layer in layers {
             if let d = store.data(layer, t) { result(d, nil); return }
         }
-        // 保存がなければ、上位の保存済みタイルを拡大して使う
+        let key = "\(t.z)/\(t.x)/\(t.y)" as NSString
+        if let d = Self.generated.object(forKey: key) { result(d as Data, nil); return }
+        // 保存がなければ、上位の保存済みタイルを拡大して使う（作ったものは覚えておく）
         for layer in layers {
             for dz in 1...4 where path.z - dz >= 5 {
                 let s = 1 << dz
                 let parent = TileID(z: path.z - dz, x: path.x / s, y: path.y / s)
-                if let d = store.data(layer, parent), let crop = cropScale(d, dz: dz, x: path.x % s, y: path.y % s) {
+                if let d = store.data(layer, parent), let crop = Self.cropScale(d, dz: dz, x: path.x % s, y: path.y % s) {
+                    Self.generated.setObject(crop as NSData, forKey: key, cost: crop.count)
                     result(crop, nil); return
                 }
             }
         }
-        result(blank, nil)
+        result(Self.blank, nil)
     }
 
-    private lazy var blank: Data = {
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256))
+    /// 拡大して作ったタイル。通常 1枚 10〜30KB
+    private static let generated: NSCache<NSString, NSData> = {
+        let c = NSCache<NSString, NSData>()
+        c.totalCostLimit = 24 << 20
+        return c
+    }()
+
+    /// タイルは 256px（等倍）で作る。UIGraphicsImageRenderer の既定は画面の倍率（3倍＝768px）になり、
+    /// 1枚あたりのメモリと作る時間が約9倍になって、地図が表示しきれず方眼だけになる原因になっていた
+    private static let format: UIGraphicsImageRendererFormat = {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = true
+        return f
+    }()
+
+    private static let blank: Data = {
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: format)
         return r.pngData { c in
             UIColor(white: 0.94, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
             UIColor(white: 0.85, alpha: 1).setStroke(); c.stroke(CGRect(x: 0, y: 0, width: 256, height: 256))
         }
     }()
 
-    private func cropScale(_ d: Data, dz: Int, x: Int, y: Int) -> Data? {
+    private static func cropScale(_ d: Data, dz: Int, x: Int, y: Int) -> Data? {
         guard let img = UIImage(data: d)?.cgImage else { return nil }
         let s = 256 / (1 << dz)
         guard s >= 16, let c = img.cropping(to: CGRect(x: x * s, y: y * s, width: s, height: s)) else { return nil }
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256))
-        let png = r.pngData { _ in UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: 256, height: 256)) }
-        return png
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: format)
+        return r.pngData { ctx in
+            ctx.cgContext.interpolationQuality = .medium
+            UIImage(cgImage: c).draw(in: CGRect(x: 0, y: 0, width: 256, height: 256))
+        }
     }
 }
 
@@ -138,6 +170,29 @@ struct RouteMapView: UIViewRepresentable {
             map.setRegion(region, animated: false)
         }
         if showsHeading { context.coordinator.startHeading(map) }
+        #if DEBUG
+        context.coordinator.stressObserver = NotificationCenter.default.addObserver(forName: .debugMapStress, object: nil, queue: .main) { [weak map] _ in
+            guard let map else { return }
+            if ProcessInfo.processInfo.arguments.contains("-memWarn") {
+                // 静止した地図でメモリ警告を繰り返し、タイルが戻るかを見る
+                Timer.scheduledTimer(withTimeInterval: 6, repeats: true) { _ in
+                    print("[mapStress] memory warning")
+                    UIApplication.shared.perform(Selector(("_performMemoryWarning")))
+                }
+                return
+            }
+            let route = plan.route.points.map { CLLocationCoordinate2D(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) }
+            var i = 0
+            Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak map] t in
+                guard let map, i < 40 else { t.invalidate(); print("[mapStress] done"); return }
+                let c = route[(i * 37) % route.count]
+                let dist: Double = [600, 3000, 12000, 1500, 800, 25000, 5000][i % 7]
+                map.setCamera(MKMapCamera(lookingAtCenter: c, fromDistance: dist, pitch: 0, heading: 0), animated: i % 2 == 0)
+                print("[mapStress] step \(i) dist \(Int(dist))")
+                i += 1
+            }
+        }
+        #endif
         return map
     }
 
@@ -188,6 +243,9 @@ struct RouteMapView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate, CLLocationManagerDelegate {
+        #if DEBUG
+        var stressObserver: NSObjectProtocol?
+        #endif
         var key = ""
         var fittedKey = ""
         private var headingManager: CLLocationManager?
@@ -380,6 +438,10 @@ struct PlacePickMapView: UIViewRepresentable {
         }
     }
 }
+
+#if DEBUG
+extension Notification.Name { static let debugMapStress = Notification.Name("debugMapStress") }
+#endif
 
 /// 現在地の点から進行方向へ広がる扇形（Google マップ等と同様の向きの表示）
 final class HeadingConeView: UIView {
