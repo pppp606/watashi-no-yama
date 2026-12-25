@@ -184,3 +184,44 @@ struct PlaceMatchingTests {
         #expect(PlanBuilder.matching([place("高尾"), place("高尾駅")], "高尾駅").map(\.name) == ["高尾駅"])
     }
 }
+
+@Suite struct SeriesTests {
+    /// 共有の名前は LLMProvider.keychainKey と同じ（私のAPI が保存した名前をそのまま読める）
+    @Test func keyNamesMatchSeries() {
+        #expect(LLMProvider.anthropic.keychainKey == SeriesShared.keyAccount("anthropic"))
+        #expect(LLMProvider.openAI.keychainKey == SeriesShared.keyAccount("openAI"))
+    }
+
+    final class Counter: LLMClient, @unchecked Sendable {
+        let provider = LLMProvider.anthropic
+        var calls = 0
+        func listModels() async throws -> [LLMModel] { [] }
+        func structuredJSON(system: String, user: String, schemaName: String, schema: [String: Any], model: String) async throws -> String { calls += 1; return "{}" }
+    }
+
+    /// 上限に達していたら LLM を呼ばない
+    @Test func budgetBlocksCalls() async throws {
+        let inner = Counter()
+        await #expect(throws: LLMError.overBudget) {
+            _ = try await BudgetedLLMClient(inner, isOver: { true }).structuredJSON(system: "", user: "", schemaName: "x", schema: [:], model: "m")
+        }
+        #expect(inner.calls == 0)
+        _ = try await BudgetedLLMClient(inner, isOver: { false }).structuredJSON(system: "", user: "", schemaName: "x", schema: [:], model: "m")
+        #expect(inner.calls == 1)
+    }
+
+    final class Box: @unchecked Sendable { var items: [LLMUsageSink.Usage] = [] }
+
+    /// 応答を読むたびにトークン数を sink へ渡す（Anthropic は入力にキャッシュ分を足す）
+    @Test func usageSink() throws {
+        let box = Box()
+        LLMUsageSink.sink = { box.items.append($0) }
+        defer { LLMUsageSink.sink = nil }
+        let a = #"{"model":"claude-opus-5-6","stop_reason":"end_turn","usage":{"input_tokens":10,"cache_read_input_tokens":5,"cache_creation_input_tokens":2,"output_tokens":3},"content":[{"type":"text","text":"{}"}]}"#
+        _ = try AnthropicClient.extractText(Data(a.utf8))
+        let o = #"{"model":"gpt-5.4","status":"completed","usage":{"input_tokens":20,"input_tokens_details":{"cached_tokens":8},"output_tokens":4},"output":[{"type":"message","content":[{"type":"output_text","text":"{}"}]}]}"#
+        _ = try OpenAIClient.extractText(Data(o.utf8))
+        #expect(box.items == [.init(model: "claude-opus-5-6", input: 17, cacheRead: 5, cacheWrite: 2, output: 3),
+                              .init(model: "gpt-5.4", input: 20, cacheRead: 8, cacheWrite: 0, output: 4)])
+    }
+}

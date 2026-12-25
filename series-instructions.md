@@ -54,6 +54,10 @@
 ## 6. APIキーとセキュリティ
 
 - APIキーはソース、UserDefaults、ログ、Git に入れない。端末ではキーチェーンに保存する。
+- キーは「私のAPI」で一度入れ、シリーズで共有する（キーチェーンのアクセスグループ `X533C52QFM.watashi.shared`）。各アプリにキーの入力欄は置かない。
+- LLM のモデルを選ぶ評価では、Anthropic・OpenAI・Gemini を候補に入れる（まだ使っていないプロバイダーも外さない）。私のAPI には3社のキーと単価を置いておく。
+- 各アプリは LLM を呼ぶたびにトークン数を App Group `group.local.watashi.shared` に記録し、私のAPI で決めた月の上限に達したら呼ばない。決まりの正本は `watashi-no-api/Packages/APIKit/Sources/SeriesShared/SeriesShared.swift` で、各アプリに同じ内容を写す。
+- アクセスグループの先頭にはアプリ自身のグループを置く（前の版で保存したキーを読めるように）。App Group を付けたら、SwiftData の保存先を `ModelConfiguration(groupContainer: .none)` でアプリの場所に固定する（既定では共有の場所に移り、記録が見えなくなる）。
 - 開発中のキーは `.env.local` に置き、テストを実行するときに環境変数として渡すだけにする。出力に表示しない。
 - GitHub のリポジトリは非公開で作り、機密情報が含まれていないことを確認してからコミットする。
 

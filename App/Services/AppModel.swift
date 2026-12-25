@@ -12,7 +12,8 @@ final class AppModel {
     let context: ModelContext
     let location = LocationService()
     let notifications = NotificationService()
-    let secrets: SecretStore = KeychainStore()
+    /// API キーはシリーズ共有のキーチェーン（私のAPI が管理）から読む。前の版でこのアプリに保存したキーは共有の場所へ写す
+    let secrets: SecretStore = SeriesSecretStore()
     let tiles = TileStore.appDefault()
 
     var settings = AppSettings.load() { didSet { settings.save() } }
@@ -33,6 +34,11 @@ final class AppModel {
 
     init(context: ModelContext) {
         self.context = context
+        // LLM を呼ぶたびに、シリーズ共有の利用の記録へ書く（私のAPI が使用額を集計する）
+        LLMUsageSink.sink = { u in
+            SeriesUsageLog.append(SeriesUsage(at: Date(), app: "私の山", model: u.model, input: u.input,
+                                              cacheRead: u.cacheRead, cacheWrite: u.cacheWrite, output: u.output))
+        }
         location.onFix = { [weak self] fix in self?.handle(fix) }
         rebuildPaceProfile()
         restore()

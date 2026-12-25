@@ -9,7 +9,9 @@ struct WatashiNoYamaApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: PlanRecord.self, SessionRecord.self, LearningRecord.self)
+            // App Group（シリーズ共有）を付けると、既定では保存先が共有の場所に移る。記録はこのアプリの場所に置いたままにする
+            container = try ModelContainer(for: PlanRecord.self, SessionRecord.self, LearningRecord.self,
+                                           configurations: ModelConfiguration(groupContainer: .none))
         } catch {
             fatalError("保存領域を開けません: \(error)")
         }

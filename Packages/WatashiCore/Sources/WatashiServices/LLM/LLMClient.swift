@@ -28,6 +28,7 @@ public enum LLMError: Error, LocalizedError, Equatable {
     case refused(String?)
     case truncated
     case invalidResponse(String)
+    case overBudget
 
     public var errorDescription: String? {
         switch self {
@@ -44,6 +45,7 @@ public enum LLMError: Error, LocalizedError, Equatable {
         case .refused(let m): "応答を拒否されました" + (m.map { ": \($0)" } ?? "")
         case .truncated: "応答が途中で切れました"
         case .invalidResponse(let m): "応答を読み取れません: \(m)"
+        case .overBudget: "今月の上限に達しています"
         }
     }
 }
@@ -174,6 +176,7 @@ public struct AnthropicClient: LLMClient {
             let d = obj["stop_details"] as? [String: Any]
             throw LLMError.refused(d?["explanation"] as? String)
         }
+        LLMUsageSink.anthropic(obj)
         if stop == "max_tokens" { throw LLMError.truncated }
         let content = obj["content"] as? [[String: Any]] ?? []
         let text = content.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
@@ -229,6 +232,7 @@ public struct OpenAIClient: LLMClient {
 
     static func extractText(_ data: Data) throws -> String {
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw LLMError.invalidResponse("JSONではありません") }
+        LLMUsageSink.openAI(obj)
         if obj["status"] as? String == "incomplete" { throw LLMError.truncated }
         let output = obj["output"] as? [[String: Any]] ?? []
         var text = ""
@@ -271,8 +275,8 @@ public enum LLMFactory {
     public static func client(for provider: LLMProvider, secrets: SecretStore, http: HTTPClient = URLSessionHTTPClient()) throws -> LLMClient {
         guard let key = try secrets.read(provider.keychainKey), !key.isEmpty else { throw LLMError.missingKey }
         switch provider {
-        case .anthropic: return AnthropicClient(apiKey: key, http: http)
-        case .openAI: return OpenAIClient(apiKey: key, http: http)
+        case .anthropic: return BudgetedLLMClient(AnthropicClient(apiKey: key, http: http))
+        case .openAI: return BudgetedLLMClient(OpenAIClient(apiKey: key, http: http))
         }
     }
 }

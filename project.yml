@@ -29,6 +29,12 @@ targets:
         product: WatashiServices
       - package: WatashiCore
         product: WatashiUI
+    # API キーと使用額をシリーズ（私のAPI ほか）で共有する。先頭はこのアプリ自身のグループ（前の版で保存したキーを読むため）
+    entitlements:
+      path: App/WatashiNoYama.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)local.watashi.yama, $(AppIdentifierPrefix)watashi.shared]
+        com.apple.security.application-groups: [group.local.watashi.shared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.watashi.yama

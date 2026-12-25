@@ -6,8 +6,6 @@ import WatashiUI
 /// 設定：LLMのAPIとコース逸脱・分岐の通知のみ。経路探索・省電力・個人モデルの切り替えは置かない
 struct SettingsView: View {
     let model: AppModel
-    @State private var keyInput = ""
-    @State private var showKey = false
     @State private var storedKeyExists = false
     @State private var message: String?
     @State private var testing = false
@@ -58,24 +56,7 @@ struct SettingsView: View {
                     model.llmSettings.provider = $0
                     loadProvider()
                 }), accessibilityLabel: "プロバイダー")
-                WField("APIキー") {
-                    HStack {
-                        Group {
-                            if showKey { TextField(storedKeyExists ? "保存済み" : "", text: $keyInput) }
-                            else { SecureField(storedKeyExists ? "保存済み" : "", text: $keyInput) }
-                        }
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .textContentType(.password)
-                        Button { showKey.toggle() } label: { Image(systemName: showKey ? "eye.slash" : "eye") }
-                            .accessibilityLabel(showKey ? "APIキーを隠す" : "APIキーを表示")
-                            .frame(width: WSpace.tap, height: 30)
-                    }
-                }
-                HStack(spacing: WSpace.s) {
-                    Button("保存") { saveKey() }.buttonStyle(.wPrimary).disabled(keyInput.isEmpty)
-                    Button("削除", role: .destructive) { deleteKey() }.buttonStyle(.wSecondary).disabled(!storedKeyExists)
-                }
+                if !storedKeyExists { WStatusTag("キーなし", symbol: "key") }
                 WField("モデルID") {
                     TextField("", text: $modelInput)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -101,27 +82,9 @@ struct SettingsView: View {
     private func loadProvider() {
         let p = model.llmSettings.provider
         storedKeyExists = ((try? model.secrets.read(p.keychainKey)) ?? nil)?.isEmpty == false
-        keyInput = ""
         modelInput = model.llmSettings.modelIDs[p] ?? ""
         models = []
         message = nil
-    }
-
-    private func saveKey() {
-        do {
-            try model.secrets.write(model.llmSettings.provider.keychainKey, value: keyInput.trimmingCharacters(in: .whitespacesAndNewlines))
-            keyInput = ""
-            storedKeyExists = true
-            message = "保存しました"
-        } catch { message = error.localizedDescription }
-    }
-
-    private func deleteKey() {
-        do {
-            try model.secrets.delete(model.llmSettings.provider.keychainKey)
-            storedKeyExists = false
-            message = "削除しました"
-        } catch { message = error.localizedDescription }
     }
 
     private func test() async {

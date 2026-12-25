@@ -40,18 +40,26 @@ WATASHI_BROUTER_SEGMENTS=../../.tools/brouter-segments swift test
 ../../scripts/verify-brouterkit.sh
 ```
 
-`.env.local` には `ANTHROPIC_API_KEY` と `OPENAI_API_KEY` を置く（Git管理外）。アプリ本体はこのファイルを読まず、キーは設定画面から Keychain に保存する。
+`.env.local` には `ANTHROPIC_API_KEY` と `OPENAI_API_KEY` を置く（Git管理外）。アプリ本体はこのファイルを読まず、キーは「私のAPI」（watashi-no-api）でシリーズ共有のキーチェーンに保存する。
 
 ## 設定
 
 設定画面にあるのは次の項目だけ（本人専用のため既定の動作は固定）。
 
-- LLM：プロバイダー（OpenAI / Anthropic）、APIキーの保存・表示切替・削除（Keychain、`AfterFirstUnlockThisDeviceOnly`）、モデルID（自由入力と、接続テストで取得した一覧からの選択）、接続テスト
+- LLM：プロバイダー（OpenAI / Anthropic）、APIキー（私のAPI が管理するシリーズ共有のキーチェーン `X533C52QFM.watashi.shared`、`AfterFirstUnlockThisDeviceOnly`。ここでは入力せず、キーがないときに「キーなし」とだけ出す。前の版でこのアプリに保存したキーは、初めて読んだときに共有の場所へ写す）、モデルID（自由入力と、接続テストで取得した一覧からの選択）、接続テスト
 - 通知：コース逸脱通知、分岐接近の通知
 
 経路探索サービスの選択やAPIキー、省電力モード、個人歩行モデルのオン・オフは設けていない。省電力制御と個人モデルは常に有効。
 
 APIキーが無い場合も、保存済みの計画で登山中の全機能を使える（計画の作成には LLM を使う）。
+
+### シリーズ共有（私のAPI）
+
+- キーは私のAPI で入れる。私の山は共有のキーチェーンから読むだけ（`SeriesSecretStore`）。
+- LLM を呼ぶたびに、トークン数を App Group `group.local.watashi.shared` の `usage/私の山.jsonl` に書く（`LLMUsageSink` → `SeriesUsageLog`）。私のAPI が単価を掛けて使用額を出す。
+- 私のAPI で月の上限を決めると、上限に達した月は LLM を呼ばない（`BudgetedLLMClient`）。保存済みの計画での登山はそのまま使える。
+- 共有の決まりの正本は `watashi-no-api/Packages/APIKit/Sources/SeriesShared/SeriesShared.swift`。`Packages/WatashiCore/Sources/WatashiServices/Series/SeriesShared.swift` は同じ内容の写し。
+- App Group を付けると SwiftData の既定の保存先が共有の場所に移るので、`ModelConfiguration(groupContainer: .none)` でこのアプリの場所に固定している。
 
 ## 構成
 
@@ -184,7 +192,7 @@ LLMに座標や経路を生成させることはない。地名の座標は地�
 
 ## 実機で確認する手順
 
-1. **準備**：`DEVELOPMENT_TEAM` を設定してビルド。位置情報は「常に許可」、通知を許可する。設定画面でAPIキーを保存し、接続テストを行う
+1. **準備**：`DEVELOPMENT_TEAM` を設定してビルド。位置情報は「常に許可」、通知を許可する。私のAPI でAPIキーを保存し、設定画面で接続テストを行う
 2. **計画とオフライン**：通信できる場所で計画を作成・保存し、保存済み計画の表示で「地図 n/n・標高あり」を確認する。機内モードにしてアプリを再起動し、山行中・地図・断面図が表示されることを確認する
 3. **GPSログの再生**：Xcode の Debug ▸ Simulate Location に、実際に歩いたGPXを指定する（Xcodeの位置シミュレーションは実時間で進む）。ルート上、往復区間、ルートから外れる区間で表示と通知を確認する
 4. **画面ロックと通知**：登山を開始して画面をロックし、近所でルートから外れる・分岐へ近づく。通知の遅延を記録する（逸脱は3サンプルかつ45秒が目安）
