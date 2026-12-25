@@ -62,6 +62,7 @@
 - 白地に、太いペンで一筆書きした黒い線だけ。文字、グラデーション、枠は使わない。
 - 図柄（ピクトグラム）に見えないよう、なぐり書きのような勢いのある一本線にする。用途はぼんやり連想できれば十分。
 - 書き出しは `design/make-icon.swift` の線を差し替えて作る。詳しくは `watashi-ui.md` の「アプリアイコン」。
+- アイコンは Icon Composer 形式（`App/AppIcon.icon`：白の fill と、線だけの透明な層 `Assets/line.png`）にし、層の影・ガラス・光沢・半透明を切る。1枚の PNG だと iOS 26 が線の下に灰色の影を自動で付ける。層は `ICON_LAYER=1 swift design/make-icon.swift App/AppIcon.icon/Assets/line.png` で書き出す（AppIcon.appiconset の PNG は iOS 18 用に残す）。
 
 ## 8. 進め方
 

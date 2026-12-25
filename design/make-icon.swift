@@ -6,11 +6,15 @@ let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.
 let size = 1024
 let s = CGFloat(size) / 120 // デザインは 120×120 の座標で描いている
 
+// ICON_LAYER=1 のときは線だけを透明な地に描く（Icon Composer 形式 App/AppIcon.icon の層。白地は icon.json の fill で塗る）
+let layerOnly = ProcessInfo.processInfo.environment["ICON_LAYER"] == "1"
 let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
-                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: (layerOnly ? CGImageAlphaInfo.premultipliedLast : CGImageAlphaInfo.noneSkipLast).rawValue)!
 ctx.translateBy(x: 0, y: CGFloat(size)); ctx.scaleBy(x: 1, y: -1) // SVG と同じ上向きの座標
-ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
-ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+if !layerOnly {
+    ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+}
 
 // 山：M14 90 C 24 70, 33 52, 41 40 C 45 34, 50 35, 52 44 C 54 54, 55 63, 60 61 C 66 57, 70 31, 78 22 C 84 15, 89 23, 91 36 C 94 55, 98 74, 106 88
 let p = CGMutablePath()
