@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 「私の〇〇」シリーズ共通のデザイントークン（watashi-ui.md v0.1）
+/// 「私の〇〇」シリーズ共通のデザイントークン（watashi-no-kihon/watashi-ui.md）
 /// 白・黒・グレーのみ。状態は色ではなく文字・アイコン・線で区別する。
 public enum WColor {
     /// 背景・紙 #FFFFFF
