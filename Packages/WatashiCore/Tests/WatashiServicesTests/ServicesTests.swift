@@ -1,4 +1,5 @@
 import Foundation
+import SeriesShared
 import Testing
 @testable import WatashiServices
 @testable import WatashiCore

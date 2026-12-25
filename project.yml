@@ -14,6 +14,9 @@ settings:
     DEVELOPMENT_TEAM: X533C52QFM
     CODE_SIGN_STYLE: Automatic
 packages:
+  # シリーズ共有のコード（SeriesShared・WatashiUI）。~/Dev に並べて置いた watashi-no-kihon を参照する
+  WatashiKihon:
+    path: ../watashi-no-kihon
   WatashiCore:
     path: Packages/WatashiCore
 targets:
@@ -27,8 +30,10 @@ targets:
         product: WatashiCore
       - package: WatashiCore
         product: WatashiServices
-      - package: WatashiCore
+      - package: WatashiKihon
         product: WatashiUI
+      - package: WatashiKihon
+        product: SeriesShared
     # API キーと使用額をシリーズ（私のAPI ほか）で共有する。先頭はこのアプリ自身のグループ（前の版で保存したキーを読むため）
     entitlements:
       path: App/WatashiNoYama.entitlements

@@ -1,4 +1,5 @@
 import Foundation
+import SeriesShared
 import Observation
 import SwiftData
 import UIKit

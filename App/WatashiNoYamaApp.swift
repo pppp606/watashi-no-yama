@@ -59,7 +59,7 @@ struct RootView: View {
                 .init(value: Tab.map, title: "地図", symbol: "map"),
                 .init(value: Tab.plan, title: "計画", symbol: "calendar"),
                 .init(value: Tab.settings, title: "設定", symbol: "slider.horizontal.3"),
-            ], selection: $tab)
+            ], selection: $tab, itemHeight: 48, padding: EdgeInsets(top: 6, leading: WSpace.s, bottom: 0, trailing: WSpace.s))
             }
         }
         .background(WColor.paper)

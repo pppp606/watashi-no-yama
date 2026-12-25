@@ -58,7 +58,7 @@ APIキーが無い場合も、保存済みの計画で登山中の全機能を�
 - キーは私のAPI で入れる。私の山は共有のキーチェーンから読むだけ（`SeriesSecretStore`）。
 - LLM を呼ぶたびに、トークン数を App Group `group.local.watashi.shared` の `usage/私の山.jsonl` に書く（`LLMUsageSink` → `SeriesUsageLog`）。私のAPI が単価を掛けて使用額を出す。
 - 私のAPI で月の上限を決めると、上限に達した月は LLM を呼ばない（`BudgetedLLMClient`）。保存済みの計画での登山はそのまま使える。
-- 共有の決まりの正本は `watashi-no-api/Packages/APIKit/Sources/SeriesShared/SeriesShared.swift`。`Packages/WatashiCore/Sources/WatashiServices/Series/SeriesShared.swift` は同じ内容の写し。
+- 共有の決まりは watashi-no-kihon の Swift パッケージ `SeriesShared` を参照する（~/Dev に並べて置き、フォルダの場所 `../watashi-no-kihon` で参照）。
 - App Group を付けると SwiftData の既定の保存先が共有の場所に移るので、`ModelConfiguration(groupContainer: .none)` でこのアプリの場所に固定している。
 
 ## 構成
@@ -71,7 +71,6 @@ App/                     アプリ本体（SwiftUI・SwiftData・CoreLocation・
 Packages/WatashiCore/
   WatashiCore            純粋な計算ロジック（端末内・オフライン・テスト可能）
   WatashiServices        通信・保存（LLM、端末内の経路探索と地図データ、Overpass、地理院タイル、Keychain）
-  WatashiUI              「私の〇〇」シリーズ共通のデザイントークンと部品
 Packages/BRouterKit/     端末内の BRouter（J2ObjC で変換した xcframework と Swift の窓口、評価ルール）
 Vendor/brouter/          BRouter のソース（未変更）・パッチ・入口クラス
 scripts/                 J2ObjC の準備、BRouterKit のビルドと検証
@@ -114,8 +113,8 @@ LLMに座標や経路を生成させることはない。地名の座標は地�
 ## 実装の状況
 
 ### 実装済み（ビルド・ユニットテストで確認）
+- 共通のモノクロUI（`WatashiUI`、watashi-no-kihon のパッケージ）、4つのタブ（山行中／計画／地図／設定）、日本語の画面
 
-- 共通のモノクロUI（`WatashiUI`）、4つのタブ（山行中／計画／地図／設定）、日本語の画面
 - 画面からは GPX の取り込みとデモを外した（本人の判断で不要）。GPXの検査・取り込み処理（`GPXImporter`）とデモ計画（`DemoData`、起動引数 `-loadDemo`）はテストと画面確認用に残す。起動時に保存済みのデモ計画は削除する
 - GPXの取り込み（画面からは使わない）：異常座標、日本の範囲外、重複、スパイク、標高の外れ値、300mを超える途切れ、時刻からの逆方向判定、周回、重複経路を検出し、確認を求める。標高は国土地理院DEMで補完または置き換え
 - 標高断面図：横軸を経過時間（予測歩行時間に基づく）／距離で切り替え。通過済み（灰、実績時刻）とこれから（黒、予測）を分け、現在地、主な地点、目印、分岐、バスの発車時刻を表示

@@ -327,9 +327,9 @@ struct PlanPreview: View {
                         WStatusTag(flow.editingPlanID == nil ? "未保存" : "編集中")
                     }
                     HStack(spacing: WSpace.m) {
-                        WMetric("距離", value: HikeFormat.distance(draft.route.totalDistance)).frame(maxWidth: .infinity, alignment: .leading)
-                        WMetric("累積上昇", value: analysis.profile.quality == .unavailable ? "不明" : "\(Int(analysis.totalAscent)) m").frame(maxWidth: .infinity, alignment: .leading)
-                        WMetric("所要（休憩込）", value: snap.prediction.map { HikeFormat.duration($0.remainingSeconds - max(0, plan.plannedStart.map { $0.timeIntervalSinceNow } ?? 0)) } ?? "不明")
+                        WMetric("距離", value: HikeFormat.distance(draft.route.totalDistance), leadingBar: true).frame(maxWidth: .infinity, alignment: .leading)
+                        WMetric("累積上昇", value: analysis.profile.quality == .unavailable ? "不明" : "\(Int(analysis.totalAscent)) m", leadingBar: true).frame(maxWidth: .infinity, alignment: .leading)
+                        WMetric("所要（休憩込）", value: snap.prediction.map { HikeFormat.duration($0.remainingSeconds - max(0, plan.plannedStart.map { $0.timeIntervalSinceNow } ?? 0)) } ?? "不明", leadingBar: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     RouteMapView(plan: plan, progress: nil, tiles: model.tiles, follow: false, offlineOnly: false, showsJunctions: false)
