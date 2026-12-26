@@ -1,3 +1,4 @@
+import SeriesShared
 import SwiftData
 import SwiftUI
 import WatashiUI
@@ -8,6 +9,7 @@ struct WatashiNoYamaApp: App {
     @State private var model: AppModel
 
     init() {
+        SeriesLog.start()
         do {
             // App Group（シリーズ共有）を付けると、既定では保存先が共有の場所に移る。記録はこのアプリの場所に置いたままにする
             container = try ModelContainer(for: PlanRecord.self, SessionRecord.self, LearningRecord.self,
@@ -27,7 +29,13 @@ struct WatashiNoYamaApp: App {
     }
 }
 
-enum Tab: Hashable { case hike, map, plan, settings }
+enum Tab: Hashable {
+    case hike, map, plan, settings
+    /// 利用状況ログの画面名
+    var logName: String {
+        switch self { case .hike: "hike"; case .map: "map"; case .plan: "plan"; case .settings: "settings" }
+    }
+}
 
 struct RootView: View {
     let model: AppModel
@@ -65,5 +73,9 @@ struct RootView: View {
         .background(WColor.paper)
         .foregroundStyle(WColor.ink)
         .onChange(of: phase) { _, p in model.setScreenActive(p == .active) }
+        .onChange(of: phase, initial: true) { _, p in
+            if p == .active { SeriesLog.phase(active: true) } else if p == .background { SeriesLog.phase(active: false) }
+        }
+        .onChange(of: tab, initial: true) { _, t in SeriesLog.screen(t.logName) }
     }
 }

@@ -80,12 +80,14 @@ final class AppModel {
         if let existing = plans.first(where: { $0.id == plan.id }) {
             try existing.update(plan)
             try context.save()
+            SeriesLog.event("plan.saved", ["new": false, "distM": .num(plan.route.totalDistance)])
             if self.plan?.id == plan.id { activate(existing) }
             return existing
         }
         let r = try PlanRecord(plan: plan)
         context.insert(r)
         try context.save()
+        SeriesLog.event("plan.saved", ["new": true, "distM": .num(plan.route.totalDistance)])
         return r
     }
 
@@ -105,7 +107,8 @@ final class AppModel {
             UserDefaults.standard.removeObject(forKey: Self.activePlanKey)
         }
         context.delete(record)
-        try? context.save()
+        saveContext("plan.delete")
+        SeriesLog.event("plan.deleted")
         pruneTiles()
     }
 
@@ -139,7 +142,10 @@ final class AppModel {
         e.start(at: s.startedAt)
         s.predictedFinishAtStart = e.predict(progress: 0, now: s.startedAt).finish?.center
         context.insert(s)
-        try? context.save()
+        saveContext("hike.start")
+        SeriesLog.event("hike.start", ["plannedDistM": .num(plan.route.totalDistance), "transportStops": .int(plan.transportStops.count),
+                                       "plannedRests": .int(plan.plannedRests.count), "junctions": .int(plan.junctions.count),
+                                       "learnedHikes": .int(paceProfile.hikeCount)])
         session = s
         engine = e
         fixLog = FixLog(fileName: s.fixesFile)
@@ -213,10 +219,13 @@ final class AppModel {
         s.actualFinish = result.progressTimeline.last(where: { $0.distance >= e.plan.route.totalDistance - 100 })?.time
         s.distanceWalked = result.progressTimeline.last?.distance ?? 0
         s.learnedObservations = result.observations.count
-        if let rec = try? LearningRecord(hikeID: s.id, date: s.startedAt, observations: result.observations, rest: result.rest, errors: errors) {
-            context.insert(rec)
-        }
-        try? context.save()
+        do {
+            context.insert(try LearningRecord(hikeID: s.id, date: s.startedAt, observations: result.observations, rest: result.rest, errors: errors))
+        } catch { SeriesLog.error("hike.learning", error) }
+        saveContext("hike.finish")
+        SeriesLog.event("hike.finish", ["sec": .num(end.timeIntervalSince(s.startedAt)), "distM": .num(s.distanceWalked),
+                                        "plannedDistM": .num(e.plan.route.totalDistance), "reached": .bool(s.actualFinish != nil),
+                                        "observations": .int(result.observations.count), "fixes": .int(e.fixes.count)])
         fixLog?.close()
         fixLog = nil
         session = nil
@@ -258,6 +267,7 @@ final class AppModel {
         fixLog?.append(fix)
         let alerts = e.ingest(fix)
         for a in alerts {
+            SeriesLog.event("alert", ["kind": .tag(a.logKind)])
             lastAlert = a
             notifications.post(a, settings: settings)
         }
@@ -290,7 +300,10 @@ final class AppModel {
             Task { @MainActor in
                 guard let self else { return }
                 if self.isHiking, let e = self.engine {
-                    for a in e.tick(now: Date()) { self.lastAlert = a; self.notifications.post(a, settings: self.settings) }
+                    for a in e.tick(now: Date()) {
+                        SeriesLog.event("alert", ["kind": .tag(a.logKind)])
+                        self.lastAlert = a; self.notifications.post(a, settings: self.settings)
+                    }
                 }
                 if self.isScreenActive { self.refresh() }
             }
@@ -303,6 +316,11 @@ final class AppModel {
         if isHiking { applyPolicy() }
     }
 
+    /// 保存。失敗しても動きは変えず、ログに残す
+    private func saveContext(_ place: String) {
+        do { try context.save() } catch { SeriesLog.error(place, error) }
+    }
+
     // MARK: 再起動時の復元
 
     private func restore() {
@@ -311,7 +329,9 @@ final class AppModel {
             planRecord = record
             let e = HikeEngine(plan: p, paceProfile: paceProfile, hikeID: active.id)
             let log = FixLog(fileName: active.fixesFile)
-            e.restore(fixes: log.readAll(), startedAt: active.startedAt)
+            let fixes = log.readAll()
+            e.restore(fixes: fixes, startedAt: active.startedAt)
+            SeriesLog.event("hike.restore", ["fixes": .int(fixes.count), "sec": .num(Date().timeIntervalSince(active.startedAt))])
             engine = e
             session = active
             fixLog = log
@@ -322,6 +342,20 @@ final class AppModel {
         if let id = UserDefaults.standard.string(forKey: Self.activePlanKey).flatMap(UUID.init),
            let record = plans.first(where: { $0.id == id }) {
             activate(record)
+        }
+    }
+}
+
+extension HikeAlert {
+    /// 利用状況ログの種類（地名・文言は入れない）
+    var logKind: String {
+        switch self {
+        case .offRoute: "offRoute"
+        case .backOnRoute: "backOnRoute"
+        case .approachingJunction: "junction"
+        case .lastServiceRisk: "lastService"
+        case .daylightRisk: "daylight"
+        case .signalLost: "signalLost"
         }
     }
 }

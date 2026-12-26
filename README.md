@@ -61,6 +61,12 @@ APIキーが無い場合も、保存済みの計画で登山中の全機能を�
 - 共有の決まりは watashi-no-kihon の Swift パッケージ `SeriesShared` を参照する（~/Dev に並べて置き、フォルダの場所 `../watashi-no-kihon` で参照）。
 - App Group を付けると SwiftData の既定の保存先が共有の場所に移るので、`ModelConfiguration(groupContainer: .none)` でこのアプリの場所に固定している。
 
+### 利用状況のログ
+
+- `SeriesLog`（SeriesShared）で、アプリ自身の `Library/Logs/series/<日付>.jsonl` に書く。30日より古いファイルは起動時に消す。定期点検（watashi-no-kihon/review-routine.md）で Mac から取り出して読む。
+- 書く：起動（版・前回が前面のまま終わったか）、前面/背面、画面（タブ・計画の段階・帰りの便・過去の登山）と滞在秒、主な操作、エラーの場所と種類、LLM の呼び出し1回ごと（用途 `hike_plan_intent`・`place_choices`、モデル、秒、結果、トークン数）、計画の解釈・地名解決・経路探索・保存・地図の取得の件数と秒、山行の開始・終了（距離・時間・到達したか）、通知の種類。
+- 書かない：計画の文章、山の名前・地名・ルート名、位置・座標、エラーの本文、API キー。
+
 ## 構成
 
 ```

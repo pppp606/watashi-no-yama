@@ -15,6 +15,9 @@ struct MockHTTP: HTTPClient {
 
 @Suite("LLMクライアント（通信なし）")
 struct LLMClientTests {
+    /// 利用状況ログを Mac の Library/Logs に書かない
+    init() { SeriesLog.useDirectory(nil) }
+
     @Test func anthropicExtractsTextAndHandlesRefusal() throws {
         let ok = #"{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"{\"a\":1}"}],"stop_reason":"end_turn"}"#
         #expect(try AnthropicClient.extractText(Data(ok.utf8)) == #"{"a":1}"#)

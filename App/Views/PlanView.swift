@@ -1,3 +1,4 @@
+import SeriesShared
 import SwiftUI
 import UniformTypeIdentifiers
 import WatashiCore
@@ -85,10 +86,14 @@ struct PlanView: View {
         #endif
         .sheet(item: $editingStop) { stop in
             TransportEditorView(stop: stop) { saved in
+                SeriesLog.tap("transport.save", ["new": .bool(editingExistingIndex == nil), "departures": .int(saved.departures.count)])
                 if let i = editingExistingIndex { flow.transportStops[i] = saved } else { flow.transportStops.append(saved) }
                 editingStop = nil
-            } onCancel: { editingStop = nil }
+            } onCancel: { SeriesLog.tap("transport.cancel"); editingStop = nil }
         }
+        // 段階（入力・地名の確認・確認）と帰りの便のシートを画面として記録する
+        .onChange(of: flow.stage, initial: true) { _, s in SeriesLog.screen(Self.logName(s)) }
+        .onChange(of: editingStop == nil) { _, closed in SeriesLog.screen(closed ? Self.logName(flow.stage) : "transport") }
     }
 
     // MARK: 入力
@@ -105,6 +110,7 @@ struct PlanView: View {
                 }
                 if hasKey {
                     Button {
+                        SeriesLog.tap("plan.interpret", ["chars": .int(flow.text.count)])
                         Task { await flow.interpret(model: model) }
                     } label: {
                         HStack { if flow.stage == .interpreting { ProgressView().tint(.white) }; Text(flow.stage == .interpreting ? "解釈中…" : "計画を生成") }
@@ -134,10 +140,10 @@ struct PlanView: View {
                         }
                         Spacer()
                         Menu {
-                            Button("この計画を使う") { model.activate(r); onActivated() }
-                            Button("編集") { edit(r) }
-                            Button("地図・標高を再取得") { Task { if let p = r.plan { await OfflinePack.prepare(record: r, plan: p, tiles: model.tiles, http: flow.http) { _ in } } } }
-                            if !model.isHiking || model.session?.planID != r.id { Button("削除", role: .destructive) { model.delete(r) } }
+                            Button("この計画を使う") { SeriesLog.tap("plan.use"); model.activate(r); onActivated() }
+                            Button("編集") { SeriesLog.tap("plan.edit"); edit(r) }
+                            Button("地図・標高を再取得") { SeriesLog.tap("plan.refetch"); Task { if let p = r.plan { await OfflinePack.prepare(record: r, plan: p, tiles: model.tiles, http: flow.http) { _ in } } } }
+                            if !model.isHiking || model.session?.planID != r.id { Button("削除", role: .destructive) { SeriesLog.tap("plan.delete"); model.delete(r) } }
                         } label: {
                             Image(systemName: "ellipsis.circle").font(.system(size: 20)).frame(width: WSpace.tap, height: WSpace.tap)
                         }
@@ -146,6 +152,15 @@ struct PlanView: View {
                     WRule()
                 }
             }
+        }
+    }
+
+    /// 利用状況ログの画面名
+    static func logName(_ s: PlanFlow.Stage) -> String {
+        switch s {
+        case .input, .interpreting: "plan"
+        case .resolving, .routing: "plan.resolve"
+        case .preview, .saving: "plan.preview"
         }
     }
 
@@ -207,6 +222,7 @@ struct PlanView: View {
             guard flow.resolutions.indices.contains(place), flow.resolutions[place].candidates.indices.contains(index) else { return }
             flow.resolutions[place].selected = flow.resolutions[place].candidates[index]
             flow.resolutions[place].suggested = false
+            SeriesLog.tap("place.pick", ["via": "map"])
         })
         .frame(height: 340)
         .ignoresSafeArea(edges: .top)
@@ -219,19 +235,20 @@ struct PlanView: View {
                 HStack(spacing: WSpace.s) { ProgressView(); Text("候補を選択中").font(WFont.caption).foregroundStyle(WColor.secondary) }
             }
             ForEach($flow.resolutions) { $r in
-                PlaceResolutionRow(resolution: $r, number: (flow.resolutions.firstIndex { $0.id == r.id } ?? 0) + 1, onSearch: { q in Task { await flow.research(r.id, query: q) } },
-                                   onRemove: r.role.hasPrefix("via") ? { flow.removeVia(r.id) } : nil)
+                PlaceResolutionRow(resolution: $r, number: (flow.resolutions.firstIndex { $0.id == r.id } ?? 0) + 1, onSearch: { q in SeriesLog.tap("place.search"); Task { await flow.research(r.id, query: q) } },
+                                   onRemove: r.role.hasPrefix("via") ? { SeriesLog.tap("place.remove"); flow.removeVia(r.id) } : nil)
             }
-            AddPlaceRow { name, asEnd in await flow.addPlace(name, asEnd: asEnd) }
+            AddPlaceRow { name, asEnd in SeriesLog.tap("place.add", ["asEnd": .bool(asEnd)]); await flow.addPlace(name, asEnd: asEnd) }
             VStack(spacing: WSpace.s) {
                 Button {
+                    SeriesLog.tap("plan.route", ["places": .int(flow.resolutions.count)])
                     Task { await flow.route(model: model) }
                 } label: {
                     HStack { if flow.stage == .routing { ProgressView().tint(.white) }; Text(flow.stage == .routing ? (flow.routingStatus ?? "探索中…") : "ルート探索") }
                 }
                 .buttonStyle(.wPrimary)
                 .disabled(!flow.canRoute || flow.stage == .routing)
-                Button("戻る") { flow.stage = .input }.buttonStyle(.wSecondary)
+                Button("戻る") { SeriesLog.tap("plan.back"); flow.stage = .input }.buttonStyle(.wSecondary)
             }
             .padding(.vertical, WSpace.l)
         }
@@ -265,6 +282,7 @@ struct PlaceResolutionRow: View {
                         Button {
                             resolution.selected = c
                             resolution.suggested = false
+                            SeriesLog.tap("place.pick", ["via": "list"])
                         } label: {
                             HStack {
                                 Image(systemName: resolution.selected?.id == c.id ? "largecircle.fill.circle" : "circle")
@@ -401,6 +419,7 @@ struct PlanPreview: View {
             }
             VStack(spacing: WSpace.s) {
                 Button {
+                    SeriesLog.tap("plan.save", ["new": .bool(flow.editingPlanID == nil), "transportStops": .int(flow.transportStops.count)])
                     Task { if await flow.save(model: model) != nil { onSaved() } }
                 } label: {
                     HStack { if flow.stage == .saving { ProgressView().tint(.white) }; Text(flow.stage == .saving ? (flow.offlineProgress ?? "保存中…") : "保存") }
@@ -408,11 +427,11 @@ struct PlanPreview: View {
                 .buttonStyle(.wPrimary)
                 .disabled(flow.stage == .saving || (flow.needsAcknowledgement && !flow.acknowledged))
                 HStack {
-                    Button { flow.reverseDraft() } label: {
+                    Button { SeriesLog.tap("plan.reverse"); flow.reverseDraft() } label: {
                         Label("逆向き", systemImage: "arrow.left.arrow.right").frame(minHeight: WSpace.tap)
                     }
                     Spacer()
-                    Button { flow.reset() } label: {
+                    Button { SeriesLog.tap("plan.reset"); flow.reset() } label: {
                         Label("やり直す", systemImage: "arrow.uturn.backward").frame(minHeight: WSpace.tap)
                     }
                 }

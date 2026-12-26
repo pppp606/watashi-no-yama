@@ -1,3 +1,4 @@
+import SeriesShared
 import Foundation
 import UIKit
 import UserNotifications
@@ -20,7 +21,10 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     }
 
     func requestPermission() async {
-        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        do {
+            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            SeriesLog.event("notify.auth", ["granted": .bool(granted)])
+        } catch { SeriesLog.error("notify.auth", error) }
         await refresh()
     }
 

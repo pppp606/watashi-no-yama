@@ -1,3 +1,4 @@
+import SeriesShared
 import Charts
 import MapKit
 import SwiftUI
@@ -35,6 +36,7 @@ struct HikeRecordView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .onAppear { SeriesLog.screen("record") }
     }
 
     @ViewBuilder
@@ -101,6 +103,7 @@ struct HikeRecordView: View {
         summary = s
         plan = p
         loaded = true
+        SeriesLog.event("record.loaded", ["fixes": .int(fixes.count), "points": .int(s.points.count), "hasPlan": .bool(p != nil)])
     }
 }
 

@@ -38,17 +38,31 @@ public enum LLMUsageSink {
 
     /// Anthropic Messages：input はキャッシュの読み書きを含む合計にする
     static func anthropic(_ obj: [String: Any]) {
-        guard let sink, let u = obj["usage"] as? [String: Any] else { return }
+        guard let sink, let u = anthropicUsage(obj) else { return }
+        sink(u)
+    }
+
+    static func anthropicUsage(_ obj: [String: Any]) -> Usage? {
+        guard let u = obj["usage"] as? [String: Any] else { return nil }
         let plain = u["input_tokens"] as? Int ?? 0, cr = u["cache_read_input_tokens"] as? Int ?? 0, cw = u["cache_creation_input_tokens"] as? Int ?? 0
-        sink(Usage(model: obj["model"] as? String ?? "", input: plain + cr + cw, cacheRead: cr, cacheWrite: cw, output: u["output_tokens"] as? Int ?? 0))
+        return Usage(model: obj["model"] as? String ?? "", input: plain + cr + cw, cacheRead: cr, cacheWrite: cw, output: u["output_tokens"] as? Int ?? 0)
     }
 
     /// OpenAI Responses：input_tokens はキャッシュ分を含む
     static func openAI(_ obj: [String: Any]) {
-        guard let sink, let u = obj["usage"] as? [String: Any] else { return }
-        let cr = (u["input_tokens_details"] as? [String: Any])?["cached_tokens"] as? Int ?? 0
-        sink(Usage(model: obj["model"] as? String ?? "", input: u["input_tokens"] as? Int ?? 0, cacheRead: cr, cacheWrite: 0, output: u["output_tokens"] as? Int ?? 0))
+        guard let sink, let u = openAIUsage(obj) else { return }
+        sink(u)
     }
+
+    static func openAIUsage(_ obj: [String: Any]) -> Usage? {
+        guard let u = obj["usage"] as? [String: Any] else { return nil }
+        let cr = (u["input_tokens_details"] as? [String: Any])?["cached_tokens"] as? Int ?? 0
+        return Usage(model: obj["model"] as? String ?? "", input: u["input_tokens"] as? Int ?? 0, cacheRead: cr, cacheWrite: 0, output: u["output_tokens"] as? Int ?? 0)
+    }
+
+    static func anthropicUsage(_ data: Data) -> Usage? { json(data).flatMap(anthropicUsage) }
+    static func openAIUsage(_ data: Data) -> Usage? { json(data).flatMap(openAIUsage) }
+    private static func json(_ data: Data) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] }
 }
 
 /// 月の上限に達していたら呼ばない LLM。上限は私のAPI で決める
@@ -62,7 +76,10 @@ public struct BudgetedLLMClient: LLMClient {
     public var provider: LLMProvider { inner.provider }
     public func listModels() async throws -> [LLMModel] { try await inner.listModels() }
     public func structuredJSON(system: String, user: String, schemaName: String, schema: [String: Any], model: String) async throws -> String {
-        if isOver() { throw LLMError.overBudget }
+        if isOver() {
+            SeriesLog.llm(purpose: schemaName, model: model, seconds: 0, result: SeriesLog.kind(of: LLMError.overBudget))
+            throw LLMError.overBudget
+        }
         return try await inner.structuredJSON(system: system, user: user, schemaName: schemaName, schema: schema, model: model)
     }
 }

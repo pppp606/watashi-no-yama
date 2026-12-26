@@ -1,3 +1,4 @@
+import SeriesShared
 import SwiftUI
 import WatashiCore
 import WatashiServices
@@ -34,6 +35,8 @@ struct SettingsView: View {
         }
         .tint(WColor.ink)
         .onAppear(perform: loadProvider)
+        // 過去の登山の詳細から戻ったとき
+        .onChange(of: path) { _, p in if p.isEmpty { SeriesLog.screen("settings") } }
         #if DEBUG
         // 画面確認用（起動引数 -openRecord）：最新の過去の登山を開く
         .task {
@@ -54,16 +57,17 @@ struct SettingsView: View {
                 WEyebrow("LLM")
                 WSegmented(LLMProvider.allCases.map { ($0, $0.label) }, selection: Binding(get: { model.llmSettings.provider }, set: {
                     model.llmSettings.provider = $0
+                    SeriesLog.tap("llm.provider", ["provider": .tag($0.rawValue)])
                     loadProvider()
                 }), accessibilityLabel: "プロバイダー")
                 if !storedKeyExists { WStatusTag("キーなし", symbol: "key") }
                 WField("モデルID") {
                     TextField("", text: $modelInput)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .onSubmit { model.llmSettings.modelIDs[model.llmSettings.provider] = modelInput }
+                        .onSubmit { model.llmSettings.modelIDs[model.llmSettings.provider] = modelInput; SeriesLog.tap("llm.model", ["via": "input"]) }
                 }
                 if !models.isEmpty {
-                    Picker("利用可能なモデル", selection: Binding(get: { modelInput }, set: { modelInput = $0; model.llmSettings.modelIDs[model.llmSettings.provider] = $0 })) {
+                    Picker("利用可能なモデル", selection: Binding(get: { modelInput }, set: { modelInput = $0; model.llmSettings.modelIDs[model.llmSettings.provider] = $0; SeriesLog.tap("llm.model", ["via": "picker"]) })) {
                         if !models.contains(where: { $0.id == modelInput }) { Text(modelInput.isEmpty ? "未選択" : modelInput).tag(modelInput) }
                         ForEach(models) { Text($0.displayName.map { "\($0)" } ?? $0.id).tag($0.id) }
                     }
@@ -91,12 +95,18 @@ struct SettingsView: View {
         testing = true
         defer { testing = false }
         model.llmSettings.modelIDs[model.llmSettings.provider] = modelInput
+        let provider = model.llmSettings.provider.rawValue
+        SeriesLog.tap("llm.test", ["provider": .tag(provider)])
+        let started = Date()
         do {
             let client = try LLMFactory.client(for: model.llmSettings.provider, secrets: model.secrets)
             models = try await client.listModels()
             let exists = models.contains { $0.id == modelInput }
+            SeriesLog.event("llm.test", ["provider": .tag(provider), "result": "ok", "models": .int(models.count),
+                                         "modelListed": .bool(modelInput.isEmpty || exists), "sec": .num(Date().timeIntervalSince(started))])
             message = "OK（\(models.count)モデル）" + (modelInput.isEmpty || exists ? "" : "・\(modelInput) は一覧にない")
         } catch {
+            SeriesLog.event("llm.test", ["provider": .tag(provider), "result": .tag(of: SeriesLog.kind(of: error)), "sec": .num(Date().timeIntervalSince(started))])
             message = error.localizedDescription
         }
     }
@@ -107,8 +117,8 @@ struct SettingsView: View {
         WSection {
             VStack(alignment: .leading, spacing: 0) {
                 WEyebrow("通知").padding(.bottom, WSpace.s)
-                toggleRow("コース逸脱", isOn: Binding(get: { model.settings.deviationNotifications }, set: { model.settings.deviationNotifications = $0 }))
-                toggleRow("分岐（120m手前）", isOn: Binding(get: { model.settings.junctionNotifications }, set: { model.settings.junctionNotifications = $0 }))
+                toggleRow("コース逸脱", isOn: Binding(get: { model.settings.deviationNotifications }, set: { model.settings.deviationNotifications = $0; SeriesLog.tap("notify.deviation", ["on": .bool($0)]) }))
+                toggleRow("分岐（120m手前）", isOn: Binding(get: { model.settings.junctionNotifications }, set: { model.settings.junctionNotifications = $0; SeriesLog.tap("notify.junction", ["on": .bool($0)]) }))
             }
         }
     }

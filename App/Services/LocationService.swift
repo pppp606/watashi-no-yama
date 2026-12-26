@@ -1,3 +1,4 @@
+import SeriesShared
 import CoreLocation
 import Foundation
 import UIKit
@@ -12,6 +13,8 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     @Published private(set) var isRunning = false
     @Published private(set) var currentPolicy: LocationPolicy?
     @Published private(set) var lastError: String?
+    /// 利用状況ログに書いた最後の測位エラー（同じエラーが続くときは一度だけ書く）
+    private var loggedErrorCode: Int?
 
     var onFix: ((LocationFix) -> Void)?
 
@@ -88,6 +91,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
         let acc = manager.accuracyAuthorization
+        SeriesLog.event("location.auth", ["status": .int(Int(status.rawValue)), "fullAccuracy": .bool(acc == .fullAccuracy)])
         Task { @MainActor in
             self.authorization = status
             self.accuracyAuthorization = acc
@@ -107,15 +111,21 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         }
         Task { @MainActor in
             self.lastError = nil
+            self.loggedErrorCode = nil
             for f in fixes { self.onFix?(f) }
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        let code = (error as NSError).code
+        let kind = SeriesLog.kind(of: error)
         let msg: String
         if let e = error as? CLError, e.code == .locationUnknown { msg = "現在地を取得できません（再試行中）" }
         else if let e = error as? CLError, e.code == .denied { msg = "位置情報の利用が許可されていません" }
         else { msg = error.localizedDescription }
-        Task { @MainActor in self.lastError = msg }
+        Task { @MainActor in
+            self.lastError = msg
+            if self.loggedErrorCode != code { self.loggedErrorCode = code; SeriesLog.error("location", nil, ["kind": .tag(of: kind)]) }
+        }
     }
 }

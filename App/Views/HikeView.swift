@@ -1,3 +1,4 @@
+import SeriesShared
 import SwiftUI
 import WatashiCore
 import WatashiUI
@@ -31,7 +32,7 @@ struct HikeView: View {
                 }
                 .wScreen()
             }
-            .refreshable { model.refresh() }
+            .refreshable { SeriesLog.tap("hike.refresh"); model.refresh() }
             #if DEBUG
             // 画面確認用（起動引数 -scrollTo daylight）
             .task {
@@ -306,12 +307,12 @@ struct HikeView: View {
         WSection(showsRule: false) {
             VStack(alignment: .leading, spacing: WSpace.s) {
                 if model.isHiking {
-                    Button("終了") { confirmFinish = true }.buttonStyle(.wSecondary)
+                    Button("終了") { SeriesLog.tap("hike.finish.ask"); confirmFinish = true }.buttonStyle(.wSecondary)
                         .confirmationDialog("登山を終了しますか？", isPresented: $confirmFinish, titleVisibility: .visible) {
-                            Button("終了", role: .destructive) { model.finishHike() }
+                            Button("終了", role: .destructive) { SeriesLog.tap("hike.finish"); model.finishHike() }
                         }
                 } else {
-                    Button("開始") { model.startHike() }.buttonStyle(.wPrimary)
+                    Button("開始") { SeriesLog.tap("hike.start"); model.startHike() }.buttonStyle(.wPrimary)
                 }
                 // 位置情報が使えないなど、記録自体ができない状態だけ出す
                 ForEach(model.location.limitations.filter { $0.hasPrefix("位置情報") && $0 != "位置情報 未設定" }, id: \.self) { WNotice($0, symbol: "exclamationmark.triangle") }
@@ -322,7 +323,7 @@ struct HikeView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: WSpace.l) {
             Text("計画なし").font(WFont.item)
-            Button("計画", action: openPlan).buttonStyle(.wPrimary)
+            Button("計画") { SeriesLog.tap("hike.openPlan"); openPlan() }.buttonStyle(.wPrimary)
             Spacer()
         }
         .padding(.top, WSpace.xl)

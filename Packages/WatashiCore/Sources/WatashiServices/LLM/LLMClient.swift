@@ -1,4 +1,5 @@
 import Foundation
+import SeriesShared
 import WatashiCore
 
 public enum LLMProvider: String, Codable, Sendable, CaseIterable, Identifiable {
@@ -150,6 +151,21 @@ public struct AnthropicClient: LLMClient {
     }
 
     public func structuredJSON(system: String, user: String, schemaName: String, schema: [String: Any], model: String) async throws -> String {
+        let started = Date()
+        var usage: LLMUsageSink.Usage?
+        do {
+            let data = try await send(system: system, user: user, schema: schema, model: model)
+            usage = LLMUsageSink.anthropicUsage(data)
+            let text = try Self.extractText(data)
+            LLMCallLog.record(schemaName, model: model, since: started, usage: usage)
+            return text
+        } catch {
+            LLMCallLog.record(schemaName, model: model, since: started, usage: usage, error: error)
+            throw error
+        }
+    }
+
+    private func send(system: String, user: String, schema: [String: Any], model: String) async throws -> Data {
         guard !apiKey.isEmpty else { throw LLMError.missingKey }
         guard !model.isEmpty else { throw LLMError.missingModel }
         var body: [String: Any] = [
@@ -166,7 +182,7 @@ public struct AnthropicClient: LLMClient {
         }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, _) = try await LLMHTTP.send(http, r)
-        return try Self.extractText(data)
+        return data
     }
 
     static func extractText(_ data: Data) throws -> String {
@@ -215,6 +231,21 @@ public struct OpenAIClient: LLMClient {
     }
 
     public func structuredJSON(system: String, user: String, schemaName: String, schema: [String: Any], model: String) async throws -> String {
+        let started = Date()
+        var usage: LLMUsageSink.Usage?
+        do {
+            let data = try await send(system: system, user: user, schemaName: schemaName, schema: schema, model: model)
+            usage = LLMUsageSink.openAIUsage(data)
+            let text = try Self.extractText(data)
+            LLMCallLog.record(schemaName, model: model, since: started, usage: usage)
+            return text
+        } catch {
+            LLMCallLog.record(schemaName, model: model, since: started, usage: usage, error: error)
+            throw error
+        }
+    }
+
+    private func send(system: String, user: String, schemaName: String, schema: [String: Any], model: String) async throws -> Data {
         guard !apiKey.isEmpty else { throw LLMError.missingKey }
         guard !model.isEmpty else { throw LLMError.missingModel }
         let body: [String: Any] = [
@@ -227,7 +258,7 @@ public struct OpenAIClient: LLMClient {
         var r = request("responses", method: "POST")
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, _) = try await LLMHTTP.send(http, r)
-        return try Self.extractText(data)
+        return data
     }
 
     static func extractText(_ data: Data) throws -> String {
@@ -244,6 +275,15 @@ public struct OpenAIClient: LLMClient {
         }
         guard !text.isEmpty else { throw LLMError.invalidResponse("テキストがありません") }
         return text
+    }
+}
+
+/// LLM の呼び出し1回ごとの利用状況ログ（用途・モデル・秒・結果・トークン数だけ。文章・応答は書かない）
+enum LLMCallLog {
+    static func record(_ purpose: String, model: String, since: Date, usage: LLMUsageSink.Usage?, error: Error? = nil) {
+        SeriesLog.llm(purpose: purpose, model: model, seconds: Date().timeIntervalSince(since),
+                      result: error.map { SeriesLog.kind(of: $0) } ?? "ok",
+                      input: usage?.input, output: usage?.output, cacheRead: usage?.cacheRead)
     }
 }
 

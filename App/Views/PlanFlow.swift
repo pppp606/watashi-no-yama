@@ -1,3 +1,4 @@
+import SeriesShared
 import Foundation
 import Observation
 import WatashiCore
@@ -57,16 +58,21 @@ final class PlanFlow {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         stage = .interpreting
+        let started = Date()
         do {
             let client = try LLMFactory.client(for: model.llmSettings.provider, secrets: model.secrets)
             let i = try await PlanInterpreter(client: client, model: model.llmSettings.currentModel).interpret(trimmed)
+            SeriesLog.event("plan.interpreted", ["places": .int(i.via.count + 2), "sec": .num(Date().timeIntervalSince(started))])
             chooser = PlaceChooser(client: client, model: model.llmSettings.currentModel)
             intent = i
             if let d = PlanIntentValidator.startDate(intent: i) { plannedStart = d }
             stage = .resolving
             resolutions = await makeBuilder(tiles: model.tiles).resolve(i)
+            SeriesLog.event("plan.resolved", ["places": .int(resolutions.count), "unresolved": .int(resolutions.filter { $0.selected == nil }.count),
+                                              "sec": .num(Date().timeIntervalSince(started))])
             await suggest()
         } catch {
+            SeriesLog.error("plan.interpret", error)
             self.error = error.localizedDescription
             stage = intent == nil ? .input : .resolving
         }
@@ -91,7 +97,9 @@ final class PlanFlow {
         guard let chooser, let b = builder, !choosing else { return }
         choosing = true
         defer { choosing = false }
-        guard let choices = try? await chooser.choose(text: text, resolutions: resolutions) else { return }
+        let choices: [PlaceChooser.Choice]
+        do { choices = try await chooser.choose(text: text, resolutions: resolutions) } catch { SeriesLog.error("plan.choose", error); return }
+        SeriesLog.event("plan.chosen", ["choices": .int(choices.count), "picked": .int(choices.filter { $0.candidate != nil }.count), "retry": .bool(retry)])
         var requery: [(String, String)] = []
         for c in choices where resolutions.indices.contains(c.place) && resolutions[c.place].selected == nil {
             if let ci = c.candidate {
@@ -152,12 +160,18 @@ final class PlanFlow {
         stage = .routing
         routingStatus = nil
         defer { routingStatus = nil }
+        let started = Date()
         do {
             let title = intent?.title ?? "登山計画"
-            draft = try await makeBuilder(tiles: model.tiles).build(title: title, intent: intent, resolutions: resolutions)
+            let d = try await makeBuilder(tiles: model.tiles).build(title: title, intent: intent, resolutions: resolutions)
+            draft = d
+            SeriesLog.event("plan.routed", ["distM": .num(d.route.totalDistance), "places": .int(resolutions.count), "junctions": .int(d.junctions.count),
+                                            "issues": .int(d.issues.count), "blocking": .int(d.issues.filter(\.isBlocking).count),
+                                            "sec": .num(Date().timeIntervalSince(started))])
             acknowledged = false
             stage = .preview
         } catch {
+            SeriesLog.error("plan.route", error)
             self.error = error.localizedDescription
             stage = .resolving
         }
@@ -202,11 +216,12 @@ final class PlanFlow {
             await OfflinePack.prepare(record: record, plan: plan, tiles: model.tiles, http: http) { [weak self] msg in
                 Task { @MainActor in self?.offlineProgress = msg }
             }
-            try? model.context.save()
+            do { try model.context.save() } catch { SeriesLog.error("plan.offlineSave", error) }
             model.activate(record)
             reset()
             return record
         } catch {
+            SeriesLog.error("plan.save", error)
             self.error = error.localizedDescription
             stage = .preview
             return nil
@@ -218,14 +233,20 @@ final class PlanFlow {
 enum OfflinePack {
     @MainActor
     static func prepare(record: PlanRecord, plan: HikePlanData, tiles: TileStore, http: HTTPClient, progress: @escaping @Sendable (String) -> Void) async {
+        let started = Date()
         let downloader = TileDownloader(store: tiles, http: http)
         let demTiles = DEMElevationService.tiles(for: plan.route, layer: .dem10b)
-        if (try? await downloader.download(.dem10b, tiles: demTiles)) != nil { record.offlineDEMReady = true }
+        do { _ = try await downloader.download(.dem10b, tiles: demTiles); record.offlineDEMReady = true } catch { SeriesLog.error("offline.dem", error) }
         let mapTiles = OfflineMapPlan.tiles(for: plan.route)
         record.offlineMapTilesTotal = mapTiles.count
-        let result = try? await downloader.download(.gsiStd, tiles: mapTiles) { p in
-            progress("地図を保存中 \(p.done)/\(p.total)")
-        }
+        var result: TileDownloader.Progress?
+        do {
+            result = try await downloader.download(.gsiStd, tiles: mapTiles) { p in
+                progress("地図を保存中 \(p.done)/\(p.total)")
+            }
+        } catch { SeriesLog.error("offline.map", error) }
+        SeriesLog.event("offline.prepared", ["mapTiles": .int(mapTiles.count), "mapDone": .int(result?.done ?? 0), "mapFailed": .int(result?.failed ?? 0),
+                                             "dem": .bool(record.offlineDEMReady), "sec": .num(Date().timeIntervalSince(started))])
         record.offlineMapTiles = (result?.done ?? 0) - (result?.failed ?? 0)
         record.offlinePreparedAt = Date()
         progress("保存しました")

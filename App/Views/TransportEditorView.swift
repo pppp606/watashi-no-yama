@@ -1,3 +1,4 @@
+import SeriesShared
 import SwiftUI
 import WatashiCore
 import WatashiUI
@@ -44,6 +45,7 @@ struct TransportEditorView: View {
                     .onDelete { idx in
                         let sorted = stop.departures.sorted { $0.minuteOfDay < $1.minuteOfDay }
                         let ids = Set(idx.map { sorted[$0].id })
+                        SeriesLog.tap("transport.departure.delete", ["count": .int(ids.count)])
                         stop.departures.removeAll { ids.contains($0.id) }
                     }
                 } header: { Text("\(stop.departures.count)便") }
@@ -56,12 +58,15 @@ struct TransportEditorView: View {
                     Button("追加") {
                         let c = Calendar.current.dateComponents([.hour, .minute], from: newTime)
                         stop.departures.append(TransportDeparture(minuteOfDay: (c.hour ?? 0) * 60 + (c.minute ?? 0), serviceDays: newDays, reservationRequired: newReservation))
+                        SeriesLog.tap("transport.departure.add")
                     }
                     .disabled(newDays.isEmpty)
                 }
                 Section {
                     TextField("14:30 15:30 …", text: $bulkText, axis: .vertical)
                     Button("一括追加") {
+                        let before = stop.departures.count
+                        defer { SeriesLog.tap("transport.departure.bulkAdd", ["count": .int(stop.departures.count - before)]) }
                         for token in bulkText.split(whereSeparator: { " ,、\n".contains($0) }) {
                             let p = token.split(separator: ":")
                             if p.count == 2, let h = Int(p[0]), let m = Int(p[1]), (0...29).contains(h), (0...59).contains(m) {

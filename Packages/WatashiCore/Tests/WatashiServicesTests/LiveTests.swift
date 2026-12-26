@@ -1,4 +1,5 @@
 import Foundation
+import SeriesShared
 import Testing
 @testable import WatashiServices
 @testable import WatashiCore
@@ -6,7 +7,17 @@ import Testing
 /// 実サービスへの接続テスト。WATASHI_LIVE=1 のときだけ実行する（外部サービスへの負荷を避ける）。
 /// APIキーは環境変数 ANTHROPIC_API_KEY / OPENAI_API_KEY から読み、出力しない。
 enum Live {
-    static var enabled: Bool { ProcessInfo.processInfo.environment["WATASHI_LIVE"] == "1" }
+    /// 有効なら、実際に呼んだ分を利用の記録に書く（定期点検では SERIES_CONTAINER_DIR で帳簿に向き、1日の上限に数える）
+    static let enabled: Bool = {
+        let on = ProcessInfo.processInfo.environment["WATASHI_LIVE"] == "1"
+        if on {
+            LLMUsageSink.sink = { u in
+                SeriesUsageLog.append(SeriesUsage(at: Date(), app: "私の山（テスト）", model: u.model, input: u.input,
+                                                  cacheRead: u.cacheRead, cacheWrite: u.cacheWrite, output: u.output))
+            }
+        }
+        return on
+    }()
     /// 端末内 BRouter の地図データ（WATASHI_BROUTER_SEGMENTS があればそこ、無ければ一時フォルダに取得）
     static var segments: SegmentStore {
         let env = ProcessInfo.processInfo.environment["WATASHI_BROUTER_SEGMENTS"]

@@ -1,3 +1,4 @@
+import SeriesShared
 import MapKit
 import SwiftUI
 import WatashiCore
@@ -16,7 +17,7 @@ struct MapScreen: View {
                 RouteMapView(plan: plan, progress: model.snapshot?.progress, tiles: model.tiles, follow: follow, showsHeading: true)
                     .ignoresSafeArea(edges: .top)
                 VStack(alignment: .trailing, spacing: WSpace.s) {
-                    Button { follow.toggle() } label: {
+                    Button { follow.toggle(); SeriesLog.tap("map.follow", ["on": .bool(follow)]) } label: {
                         Image(systemName: follow ? "location.fill" : "location")
                             .font(.system(size: 17))
                             .frame(width: WSpace.tap, height: WSpace.tap)
